@@ -6,7 +6,17 @@
 const MAILTO = "editor@afriscinexus.com";
 const UA = { "user-agent": `AfriSciNexus-Newsletter/1.0 (mailto:${MAILTO})` };
 
-export const AFRICA_TOPICS = ["health", "agriculture", "climate", "food security", "water", "energy", "education", "malaria", "public health", "economic development"];
+export const AFRICA_TOPICS = [
+  "public health", "agriculture", "climate change", "food security", "water sanitation", "renewable energy",
+  "education", "maternal health", "infectious disease", "economic development", "biodiversity", "urbanisation",
+  "digital technology", "nutrition", "mental health", "gender equality",
+];
+/** Four topics a week, rotating, so consecutive issues cover different ground. */
+export function weeklyTopics(date = new Date()) {
+  const week = Math.floor(date.getTime() / (7 * 86400_000));
+  const start = (week * 4) % AFRICA_TOPICS.length;
+  return [0, 1, 2, 3].map((i) => AFRICA_TOPICS[(start + i) % AFRICA_TOPICS.length]);
+}
 
 const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const clip = (s, n) => { const t = clean(s); return t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`; };
@@ -30,6 +40,15 @@ function abstractFromIndex(inv) {
   return words.filter(Boolean).join(" ");
 }
 
+const SMALL = new Set(["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with", "from", "into", "via", "vs"]);
+/** Titles stored in capitals read as shouting in an email: convert them to title case. */
+function unshout(t) {
+  const s = clean(t);
+  const letters = s.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 8 || letters !== letters.toUpperCase()) return s;
+  return s.toLowerCase().split(" ").map((w, i) => (i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+}
+
 function authorLine(names) {
   const list = names.filter(Boolean);
   if (!list.length) return "";
@@ -38,12 +57,12 @@ function authorLine(names) {
 
 function fromOpenAlex(w, kind) {
   const doi = String(w.doi || "").replace(/^https?:\/\/doi\.org\//, "");
-  const url = w.open_access?.oa_url || w.primary_location?.landing_page_url || (doi ? `https://doi.org/${doi}` : w.id);
+  const url = (doi ? `https://doi.org/${doi}` : "") || w.primary_location?.landing_page_url || w.open_access?.oa_url || w.id;
   const countries = [...new Set((w.authorships || []).flatMap((a) => a.countries || []))].slice(0, 4);
   return {
     key: `oa:${String(w.id).split("/").pop()}`,
     kind,
-    title: clip(w.title || w.display_name, 220),
+    title: clip(unshout(w.title || w.display_name), 220),
     authors: authorLine((w.authorships || []).map((a) => a.author?.display_name)),
     source: clean(w.primary_location?.source?.display_name) || "Open access journal",
     date: w.publication_date || "",
@@ -62,6 +81,7 @@ async function openAlex({ search, filters = [], days = 45, kind, perPage = 12 })
     "is_oa:true",
     "has_abstract:true",
     "type:article",
+    "primary_location.source.is_core:true", // established, citable journals only
     ...filters,
   ].join(",");
   const params = new URLSearchParams({
@@ -121,7 +141,7 @@ function dedupe(list) {
 /** { africa: [...], ai: [...], errors: [...] }  topic narrows both feeds (e.g. "malaria", "solar"). */
 export async function loadResearch({ topic = "", days = 45 } = {}) {
   const t = clean(topic).slice(0, 80);
-  const africaSearch = t || AFRICA_TOPICS.join(" OR ");
+  const africaSearch = t || weeklyTopics().map((x) => `"${x}"`).join(" OR ");
   const aiSearch = t ? `(artificial intelligence OR machine learning) AND ${t}` : "artificial intelligence OR machine learning OR deep learning OR large language model";
   const errors = [];
   const safe = (p, label) => p.catch((e) => { errors.push(`${label}: ${e?.message || e}`); return []; });
