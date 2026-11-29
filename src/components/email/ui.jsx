@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, ImageOff } from "lucide-react";
+import DOMPurify from "dompurify";
 import { isValidEmail, parseAddress } from "@/lib/email/emailCore";
 
 export function Button({ variant = "primary", size = "md", loading, icon: Icon, children, className = "", ...props }) {
@@ -54,10 +55,49 @@ export function StatusBadge({ message }) {
 }
 
 /** Renders a full HTML email safely: no scripts, links open in a new tab, auto height. */
-export function EmailFrame({ html, title = "Email", className = "" }) {
+/**
+ * Received (untrusted) mail is cleaned a second time in the browser with DOMPurify, every link opens
+ * in a new tab without access back to the app, and remote images (often tracking pixels that tell the
+ * sender you opened it) stay blocked until you choose to show them.
+ */
+function cleanUntrusted(html, allowImages) {
+  let blocked = 0;
+  const hook = (node) => {
+    if (node.tagName === "A") {
+      node.setAttribute("target", "_blank");
+      node.setAttribute("rel", "noopener noreferrer nofollow");
+    }
+    if (!allowImages && node.tagName === "IMG" && /^(https?:)?\/\//i.test(node.getAttribute("src") || "")) {
+      node.removeAttribute("src");
+      node.removeAttribute("srcset");
+      node.setAttribute("alt", node.getAttribute("alt") || "[image hidden]");
+      blocked++;
+    }
+    if (!allowImages && node.hasAttribute && node.hasAttribute("style") && /url\(/i.test(node.getAttribute("style"))) {
+      node.setAttribute("style", node.getAttribute("style").replace(/url\([^)]*\)/gi, "none"));
+      blocked++;
+    }
+    if (!allowImages && node.hasAttribute && node.hasAttribute("background")) { node.removeAttribute("background"); blocked++; }
+  };
+  DOMPurify.addHook("afterSanitizeAttributes", hook);
+  const clean = DOMPurify.sanitize(String(html || ""), {
+    WHOLE_DOCUMENT: false,
+    FORBID_TAGS: ["style", "form", "input", "button", "textarea", "select", "iframe", "object", "embed", "base", "meta", "link", "svg", "math"],
+    FORBID_ATTR: ["srcdoc", "formaction", "ping"],
+    ALLOW_DATA_ATTR: false,
+  });
+  DOMPurify.removeHook("afterSanitizeAttributes");
+  return { clean, blocked };
+}
+
+export function EmailFrame({ html, title = "Email", className = "", untrusted = false }) {
   const ref = useRef(null);
   const [height, setHeight] = useState(200);
-  const doc = /<html[\s>]/i.test(html || "")
+  const [showImages, setShowImages] = useState(false);
+  const safe = untrusted ? cleanUntrusted(html, showImages) : null;
+  const doc = untrusted
+    ? `<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><base target="_blank"><style>body{font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1e293b;margin:0;padding:4px 2px;word-wrap:break-word}img{max-width:100%;height:auto}blockquote{border-left:3px solid #cbd5e1;margin:8px 0;padding-left:12px;color:#64748b}</style></head><body>${safe.clean}</body></html>`
+    : /<html[\s>]/i.test(html || "")
     ? String(html).replace(/<head>/i, '<head><base target="_blank">')
     : `<!doctype html><html><head><base target="_blank"><meta charset="utf-8"><style>body{font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1e293b;margin:0;padding:4px 2px;word-wrap:break-word}img{max-width:100%;height:auto}blockquote{border-left:3px solid #cbd5e1;margin:8px 0;padding-left:12px;color:#64748b}</style></head><body>${html || ""}</body></html>`;
   const measure = () => {
@@ -69,8 +109,8 @@ export function EmailFrame({ html, title = "Email", className = "" }) {
   useEffect(() => {
     const t = setTimeout(measure, 150);
     return () => clearTimeout(t);
-  }, [html]);
-  return (
+  }, [html, showImages]);
+  const frame = (
     <iframe
       ref={ref}
       title={title}
@@ -80,6 +120,18 @@ export function EmailFrame({ html, title = "Email", className = "" }) {
       className={`w-full border-0 bg-transparent ${className}`}
       style={{ height }}
     />
+  );
+  if (!untrusted) return frame;
+  return (
+    <div>
+      {safe.blocked > 0 && !showImages && (
+        <div className="mx-2 mt-2 flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+          <span className="flex items-center gap-1.5"><ImageOff className="h-3.5 w-3.5" />Images from the sender are hidden to protect your privacy.</span>
+          <button type="button" className="font-medium text-blue-800 hover:underline" onClick={() => setShowImages(true)}>Show images</button>
+        </div>
+      )}
+      {frame}
+    </div>
   );
 }
 

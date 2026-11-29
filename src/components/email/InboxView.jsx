@@ -7,6 +7,9 @@ import { filter, invoke, list, remove, ENTITY, timeAgo, fullDate, displayName, s
 
 // Conversations created before the has_inbound/has_outbound flags existed fall back to
 // their last message direction and unread count.
+// File types that can run code or carry macros: downloads ask for confirmation first.
+const RISKY_FILE = /\.(exe|msi|bat|cmd|com|scr|pif|js|jse|vbs|vbe|wsf|ps1|jar|hta|html?|svg|iso|img|lnk|docm|xlsm|pptm|dotm|apk|dmg|sh)$/i;
+
 export const hasInbound = (t) => t.has_inbound ?? (t.last_direction === "inbound" || (t.unread_count || 0) > 0);
 export const hasOutbound = (t) => t.has_outbound ?? t.last_direction === "outbound";
 
@@ -274,8 +277,11 @@ function MessageCard({ m, open, onToggle, onToast }) {
   const inbound = m.direction === "inbound";
   const from = inbound ? (m.from_name || m.from_email) : `${m.from_name || "AfriSci Nexus"} (${m.sent_by || m.from_email})`;
   const when = m.received_at || m.sent_at || m.created_date;
+  // Mail older than this check has no flag; treat a missing verdict as unverified too.
+  const unverified = inbound && (!m.spam_verdict || /fail|NOT-VERIFIED|UNVERIFIED|softfail|none/i.test(m.spam_verdict) || !/DMARC:pass|SPF:pass DKIM:pass/i.test(m.spam_verdict));
 
   async function download(a) {
+    if (RISKY_FILE.test(a.filename || "") && !window.confirm(`"${a.filename}" is a file type that can run code or hide malware. Only open it if you were expecting it from this sender. Download anyway?`)) return;
     try {
       const r = await invoke("emailAdmin", { action: "attachment_url", message_id: m.id, attachment_id: a.id });
       safeOpen(r.url, "_blank", "noopener");
@@ -295,7 +301,7 @@ function MessageCard({ m, open, onToggle, onToast }) {
             <span className="truncate text-sm font-medium text-slate-900">{from}</span>
             {!inbound && <StatusBadge message={m} />}
             {m.template_key && <Badge>{m.template_key.replace(/_/g, " ")}</Badge>}
-            {inbound && m.spam_verdict && /fail/i.test(m.spam_verdict) && <Badge color="amber">Check sender</Badge>}
+            {inbound && unverified && <Badge color="amber">Unverified sender</Badge>}
             <span className="ml-auto shrink-0 text-xs text-slate-400" title={fullDate(when)}>{fullDate(when)}</span>
           </div>
           <div className="truncate text-xs text-slate-500">
@@ -308,13 +314,19 @@ function MessageCard({ m, open, onToggle, onToast }) {
       {open && (
         <div className="border-t border-slate-100 px-2 pb-3 sm:px-4">
           {m.error && <div className="mx-2 mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{m.error}</div>}
-          {m.body_html ? <EmailFrame html={m.body_html} title={m.subject} /> : <pre className="whitespace-pre-wrap p-3 font-sans text-sm text-slate-800">{m.body_text}</pre>}
+          {unverified && (
+            <div className="mx-2 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <strong>Be careful with this email.</strong> It did not pass sender checks, so it may not really be from {m.from_email}. Do not act on requests for payment, bank details, passwords or urgent changes without confirming another way.
+            </div>
+          )}
+          {m.body_html ? <EmailFrame html={m.body_html} title={m.subject} untrusted={inbound} /> : <pre className="whitespace-pre-wrap p-3 font-sans text-sm text-slate-800">{m.body_text}</pre>}
           {m.attachments?.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2 px-2">
               {m.attachments.map((a) => (
                 <button key={a.id} type="button" disabled={!inbound} onClick={() => download(a)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-700 enabled:hover:bg-slate-50">
                   {inbound ? <Download className="h-3.5 w-3.5" /> : <Paperclip className="h-3.5 w-3.5" />}{a.filename}
+                  {inbound && RISKY_FILE.test(a.filename || "") && <span className="rounded bg-red-100 px-1 text-[10px] font-semibold text-red-700">risky type</span>}
                   {a.size ? <span className="text-slate-400">{Math.max(1, Math.round(a.size / 1024))} KB</span> : null}
                 </button>
               ))}
