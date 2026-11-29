@@ -180,7 +180,7 @@ const rows = (r) => (Array.isArray(r) ? r : r?.items ?? []);
 export async function ensurePublicationCertificates(db, manuscriptId) {
   const m = await db.Manuscript.get(manuscriptId).catch(() => null);
   if (!m) throw new Error("Manuscript not found");
-  if (m.status !== "published" && !m.publication_date) throw new Error("Certificates are issued once the article is published");
+  if (!["published", "online_first"].includes(m.status) && !m.publication_date) throw new Error("Certificates are issued once the article is published");
   let journal = "";
   if (m.journal_id) journal = (await db.Journal.get(m.journal_id).catch(() => null))?.title || "";
   let authors = (Array.isArray(m.authors) ? m.authors : []).filter((a) => a && String(a.name || "").trim());

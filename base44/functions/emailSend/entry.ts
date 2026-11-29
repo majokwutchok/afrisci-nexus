@@ -48,6 +48,11 @@ import {
 const MAX_RECIPIENTS = 50;
 const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 
+import {
+  CERT_TEMPLATES, ensurePublicationCertificates, renderPublicationCertificate, pickForRecipient,
+  certificatePdfUrl, certificateFilename, bytesToBase64,
+} from "../../shared/pubCertificate.ts";
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
   try {
@@ -73,6 +78,24 @@ Deno.serve(async (req) => {
     const variables = { ...(p.variables || {}) };
     if (!variables.editor_name) variables.editor_name = settings.default_editor_name || user.full_name || "";
     if (!variables.recipient_name && to.length === 1 && to[0].name) variables.recipient_name = to[0].name;
+
+    // Publication emails carry the branded certificate of publication automatically: the recipient's
+    // own certificate if they are an author, otherwise every author's, plus the certificate link.
+    const certificateAttachments = [];
+    if (CERT_TEMPLATES.includes(p.template_key) && p.related_manuscript_id && p.attach_certificate !== false) {
+      try {
+        const { certificates } = await ensurePublicationCertificates(db, String(p.related_manuscript_id));
+        const chosen = pickForRecipient(certificates, to.map((a) => a.email)).slice(0, 10);
+        if (chosen.length && !variables.certificate_url) variables.certificate_url = certificatePdfUrl(chosen[0].certificate_code);
+        for (const c of chosen) {
+          const pdf = await renderPublicationCertificate(c, settings);
+          certificateAttachments.push({ filename: certificateFilename(c), content: bytesToBase64(pdf), content_type: "application/pdf" });
+        }
+      } catch (e) {
+        if (p.template_key === "publication_certificate") throw new HttpError(400, `Certificate not ready: ${e.message}`);
+        console.error("certificate", e?.message || e);
+      }
+    }
     const composed = composeEmail({
       subject: p.subject,
       bodyHtml: p.body_html,
@@ -86,7 +109,10 @@ Deno.serve(async (req) => {
     }
 
     // ---- attachments (base64 from the browser; nothing is uploaded to Base44 storage)
-    const attachments = (Array.isArray(p.attachments) ? p.attachments : []).filter((a) => a && a.filename && a.content);
+    const attachments = [
+      ...(Array.isArray(p.attachments) ? p.attachments : []).filter((a) => a && a.filename && a.content && !/^AfriSci-Certificate-of-Publication-/.test(a.filename)),
+      ...certificateAttachments,
+    ];
     const totalBytes = attachments.reduce((n, a) => n + Math.floor(String(a.content).length * 0.75), 0);
     if (totalBytes > MAX_ATTACHMENT_BYTES) throw new HttpError(400, "Attachments are larger than 8 MB in total");
 
