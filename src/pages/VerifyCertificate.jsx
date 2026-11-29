@@ -24,14 +24,17 @@ export default function VerifyCertificate() {
     if (!codeToUse) return;
     setStatus("loading"); setResult(null);
     try {
-      const rows = await base44.entities.Certificate.filter({ certificate_code: codeToUse }, "-created_date", 5);
+      const rows = await base44.entities.Certificate.filter({ certificate_code: codeToUse.toUpperCase() }, "-created_date", 5);
       const cert = (rows || [])[0];
       if (cert && cert.status === "active") { setResult(cert); setStatus("found"); }
       else setStatus("notfound");
     } catch { setStatus("notfound"); }
   };
 
+  const isPublication = result?.certificate_type === "publication";
+  const pdfUrl = (c) => `https://afriscinexus.com/functions/publicationCertificate?code=${encodeURIComponent(c)}`;
   const download = () => {
+    if (isPublication) { window.open(pdfUrl(result.certificate_code), "_blank", "noopener"); return; }
     setDownloading(true);
     try {
       generateCertificatePDF({
@@ -47,7 +50,7 @@ export default function VerifyCertificate() {
       <div className="bg-gradient-to-r from-blue-900 via-blue-800 to-sky-900 text-white py-14">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <h1 className="text-3xl md:text-4xl font-extrabold mb-2 flex items-center gap-2"><ShieldCheck className="w-8 h-8" /> Certificate Verification</h1>
-          <p className="text-blue-100">Verify the authenticity of any AfriSci Nexus Discovery training certificate.</p>
+          <p className="text-blue-100">Verify any AfriSci Nexus certificate of publication or training certificate.</p>
         </div>
       </div>
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
@@ -75,13 +78,32 @@ export default function VerifyCertificate() {
             </div>
             <p className="text-sm text-slate-500">This certifies that</p>
             <h2 className="text-2xl font-bold text-slate-900 my-1">{result.user_name}</h2>
-            <p className="text-sm text-slate-500">has successfully completed</p>
-            <h3 className="text-xl font-semibold text-teal-700 my-1">{result.course_title}</h3>
+            {isPublication ? (
+              <>
+                {result.author_affiliation && <p className="text-sm italic text-slate-500">{result.author_affiliation}</p>}
+                <p className="text-sm text-slate-500 mt-2">{result.author_count > 1 ? "is a co-author of the peer reviewed article" : "is the author of the peer reviewed article"}</p>
+                <h3 className="text-xl font-semibold text-blue-800 my-1">{result.course_title}</h3>
+                <p className="text-sm text-slate-600">published in <strong>{result.journal_title}</strong></p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-slate-500">has successfully completed</p>
+                <h3 className="text-xl font-semibold text-teal-700 my-1">{result.course_title}</h3>
+              </>
+            )}
+            {isPublication ? (
+              <div className="grid grid-cols-2 gap-4 mt-6 text-sm">
+                <div><p className="text-slate-400">Published</p><p className="font-medium">{result.publication_date ? new Date(result.publication_date).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" }) : ""}</p></div>
+                <div><p className="text-slate-400">DOI</p>{result.doi ? <a className="font-mono font-medium text-blue-700 hover:underline break-all" href={`https://doi.org/${result.doi}`} target="_blank" rel="noopener noreferrer">{result.doi}</a> : <p>Not yet assigned</p>}</div>
+                <div className="col-span-2"><p className="text-slate-400">Certificate code</p><p className="font-mono font-medium">{result.certificate_code}</p></div>
+              </div>
+            ) : (
             <div className="grid grid-cols-2 gap-4 mt-6 text-sm">
               <div><p className="text-slate-400">Course ID</p><p className="font-mono font-medium">{result.course_code}</p></div>
               <div><p className="text-slate-400">Issue date</p><p className="font-medium">{new Date(result.issue_date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p></div>
               <div className="col-span-2"><p className="text-slate-400">Certificate code</p><p className="font-mono font-medium">{result.certificate_code}</p></div>
             </div>
+            )}
             <Button onClick={download} disabled={downloading} className="bg-teal-600 hover:bg-teal-700 text-white mt-6">
               {downloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
               Download certificate (PDF)
