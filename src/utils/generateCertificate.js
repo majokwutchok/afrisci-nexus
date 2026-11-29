@@ -1,8 +1,21 @@
 import { jsPDF } from "jspdf";
 
+// Brand logo and the Chief Editor's signature from /brand, as data URLs for jsPDF.
+async function loadImage(path) {
+  try {
+    const res = await fetch(path, { cache: "force-cache" });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const url = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });
+    const size = await new Promise((resolve) => { const i = new Image(); i.onload = () => resolve({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => resolve(null); i.src = url; });
+    return size ? { url, ...size } : null;
+  } catch { return null; }
+}
+
 // Generates a branded AfriSci Nexus Discovery certificate PDF entirely in the
 // browser and triggers a download. No server upload, no integration credits.
-export function generateCertificatePDF({ studentName, courseTitle, courseCode, certificateCode, issueDate }) {
+export async function generateCertificatePDF({ studentName, courseTitle, courseCode, certificateCode, issueDate }) {
+  const [logo, signature] = await Promise.all([loadImage("/brand/logo.png"), loadImage("/brand/signature.png")]);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
@@ -21,16 +34,20 @@ export function generateCertificatePDF({ studentName, courseTitle, courseCode, c
   doc.setLineWidth(1.2);
   doc.rect(40, 40, W - 80, H - 80);
 
-  // Brand
-  doc.setTextColor(30, 64, 175);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(26);
-  doc.text("AfriSci Nexus Discovery", W / 2, 92, { align: "center" });
-
-  doc.setTextColor(100, 116, 139);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.text("Advancing African Scientific Research Globally", W / 2, 112, { align: "center" });
+  // Brand: the logo, or the name in text if the image is unavailable
+  if (logo) {
+    const h = 66, w = (logo.w * h) / logo.h;
+    doc.addImage(logo.url, "PNG", (W - w) / 2, 52, w, h);
+  } else {
+    doc.setTextColor(30, 64, 175);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(26);
+    doc.text("AfriSci Nexus Discovery", W / 2, 92, { align: "center" });
+    doc.setTextColor(100, 116, 139);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    doc.text("Advancing African Scientific Research Globally", W / 2, 112, { align: "center" });
+  }
 
   // Title
   doc.setTextColor(15, 23, 42);
@@ -102,9 +119,21 @@ export function generateCertificatePDF({ studentName, courseTitle, courseCode, c
   doc.line(90, 398, 230, 398);
   doc.text("Date", 90, 392);
 
-  doc.text("AfriSci Nexus Editorial Board", W - 90 - 170, 408);
-  doc.line(W - 90 - 170, 398, W - 90, 398);
-  doc.text("Authorised Signatory", W - 90 - 170, 392);
+  // Signed by the Chief Editor
+  const sx = W - 90 - 170;
+  if (signature) {
+    const sw = 130, sh = (signature.h * sw) / signature.w;
+    doc.addImage(signature.url, "PNG", sx + 10, 396 - sh - 2, sw, sh);
+  }
+  doc.line(sx, 398, W - 90, 398);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text("Dr. Majok Wutchok, PhD", sx, 411);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Chief Editor, AfriSci Nexus", sx, 424);
+  doc.setTextColor(15, 23, 42);
 
   // Verification code + URL (bottom)
   doc.setFontSize(10);

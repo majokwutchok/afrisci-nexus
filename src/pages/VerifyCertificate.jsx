@@ -33,11 +33,11 @@ export default function VerifyCertificate() {
 
   const isPublication = result?.certificate_type === "publication";
   const pdfUrl = (c) => `https://afriscinexus.com/functions/publicationCertificate?code=${encodeURIComponent(c)}`;
-  const download = () => {
+  const download = async () => {
     if (isPublication) { window.open(pdfUrl(result.certificate_code), "_blank", "noopener"); return; }
     setDownloading(true);
     try {
-      generateCertificatePDF({
+      await generateCertificatePDF({
         studentName: result.user_name, courseTitle: result.course_title,
         courseCode: result.course_code, certificateCode: result.certificate_code, issueDate: result.issue_date
       });

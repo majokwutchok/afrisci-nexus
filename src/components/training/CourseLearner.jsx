@@ -67,7 +67,7 @@ export default function CourseLearner({ enrolmentId, courseId }) {
       const data = res?.data || res;
       if (data?.certificate_code) {
         setCertData(data);
-        generateCertificatePDF({ studentName: data.user_name, courseTitle: data.course_title, courseCode: data.course_code, certificateCode: data.certificate_code, issueDate: data.issue_date });
+        await generateCertificatePDF({ studentName: data.user_name, courseTitle: data.course_title, courseCode: data.course_code, certificateCode: data.certificate_code, issueDate: data.issue_date });
       } else throw new Error(data?.error || "Could not issue certificate.");
     } catch (err) { if (!handleAuthError(err)) setError(errMessage(err, "Could not issue certificate.")); }
     setIssuing(false);
