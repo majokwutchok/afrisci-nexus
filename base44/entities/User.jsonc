@@ -42,6 +42,7 @@
       "description": "X (Twitter) profile URL"
     },
     "reviewer_status": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "string",
       "enum": [
         "active",
@@ -52,6 +53,7 @@
       "description": "Peer reviewer status"
     },
     "editor_roles": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "array",
       "items": {
         "type": "string"
@@ -81,11 +83,13 @@
       "description": "Current career stage"
     },
     "total_reviews_completed": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "number",
       "default": 0,
       "description": "Number of peer reviews completed"
     },
     "manuscripts_published": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "number",
       "default": 0,
       "description": "Number of published manuscripts"
@@ -108,6 +112,7 @@
       "description": "URL to editor profile photo"
     },
     "editor_status": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "string",
       "enum": [
         "pending",
@@ -123,11 +128,13 @@
       "description": "Date when editor interest was submitted"
     },
     "author_registered": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "boolean",
       "default": false,
       "description": "Whether user has completed author registration"
     },
     "author_application_status": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "string",
       "enum": [
         "pending",
@@ -138,6 +145,7 @@
       "description": "Author registration approval status"
     },
     "reviewer_application_status": {
+      "rls": { "update": { "user_condition": { "collaborator_role": "editor" } } },
       "type": "string",
       "enum": [
         "pending",

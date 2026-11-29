@@ -74,6 +74,11 @@
       "type": "string",
       "description": "X (Twitter) profile URL"
     },
+    "journal_ids": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Journals the applicant would like to review or edit for" },
+    "journal_titles": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Titles of the chosen journals at the time of applying" },
+    "applicant_type": { "type": "string", "enum": ["existing", "new"], "description": "Whether the applicant already had an account or registered to apply" },
+    "granted_journal_ids": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Journals an approved editor was given" },
+    "decided_by": { "type": "string", "description": "Administrator who made the decision" },
     "status": {
       "type": "string",
       "enum": [
@@ -109,16 +114,9 @@
   ],
   "rls": {
     "create": {
-      "$or": [
-        {
-          "data.applicant_email": "{{user.email}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "read": {
       "$or": [
