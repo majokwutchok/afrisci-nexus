@@ -18,7 +18,7 @@ export default async function (req) {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: "AfriSci Nexus <editorial@afriscinexus.com>", to: ["reply+inboxdiag.0000000000@ulkudelook.resend.app"], subject: "Inbox diagnostic (safe to delete)", text: "Automated inbox test." }),
+      body: JSON.stringify({ from: "AfriSci Nexus <editorial@afriscinexus.com>", to: ["editorial@ulkudelook.resend.app"], subject: "Inbox diagnostic 2 (safe to delete)", text: "Automated inbox test." }),
     });
     out.sent = { status: r.status, body: await r.json().catch(() => null) };
   }
