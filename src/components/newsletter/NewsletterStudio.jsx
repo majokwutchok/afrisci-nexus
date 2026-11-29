@@ -7,9 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import NewsletterAnalytics from "./NewsletterAnalytics";
 import MailingLists from "./MailingLists";
+import ResearchRadar from "./ResearchRadar";
 import {
   Newspaper, Plus, Sparkles, Send, Save, Eye, ArrowUp, ArrowDown, X, Loader2, Users, Lightbulb,
-  ChevronLeft, BarChart3, ListChecks, Monitor, Smartphone, FlaskConical, CheckCircle2, AlertTriangle, Copy, RefreshCw, BookOpen, Wand2,
+  ChevronLeft, BarChart3, ListChecks, Microscope, Monitor, Smartphone, FlaskConical, CheckCircle2, AlertTriangle, Copy, RefreshCw, BookOpen, Wand2,
 } from "lucide-react";
 
 const ENTITY = "Newsletter";
@@ -223,6 +224,8 @@ function IssuesStudio() {
           new_articles: fresh.map((a) => a.id),
           highlight_articles: picks.map((a) => a.id),
           upcoming_articles: upcoming.map((a) => a.id),
+          research: [...(c.research?.africa || []).slice(0, 3), ...(c.research?.ai || []).slice(0, 3)]
+            .map(({ key, kind, title, authors, source, date, url, doi, summary }) => ({ key, kind, title, authors, source, date, url, doi, summary })),
           solution: c.suggested.solution,
           ideas: [lead, second].filter(Boolean).map(({ title, body, cta_label, cta_url }) => ({ title, body, cta_label, cta_url })),
           cta: { label: "Submit your manuscript", url: `${c.site}/Submit` },
@@ -514,6 +517,11 @@ function IssuesStudio() {
           <Section icon={BookOpen} title="Future publications" hint="Accepted manuscripts that are coming soon. Shown without links until they are published.">
             <ArticlePicker known={editing.articles} candidates={content.upcoming} selected={S.upcoming_articles} forthcoming empty="No accepted manuscripts waiting for publication."
               onChange={(ids, a) => { if (a) addArticles([a]); patchSections({ upcoming_articles: ids }); }} />
+          </Section>
+
+          <Section icon={Microscope} title="Research radar" hint="The latest research that can help Africa and AI and emerging reads, from OpenAlex and arXiv. Fresh results every week; search any topic.">
+            <ResearchRadar selected={S.research || []} initial={ctx?.research} disabled={locked}
+              onChange={(research) => patchSections({ research })} onError={(m) => flash("error", m)} />
           </Section>
 
           <Section icon={Sparkles} title="Publishing Solutions Series" hint="A rotating spotlight on how AfriSci Nexus helps researchers publish. It moves to the next part automatically each issue."
