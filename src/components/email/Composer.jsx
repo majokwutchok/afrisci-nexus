@@ -4,6 +4,7 @@ import { composeEmail, extractVariables, renderString, withAutoVariables, VARIAB
 import { TEMPLATE_CATEGORIES } from "@/lib/email/templates";
 import RichTextEditor from "./RichTextEditor";
 import ApcPaymentPanel, { APC_TEMPLATES } from "./ApcPaymentPanel";
+import CertificatePanel, { CERT_TEMPLATES } from "./CertificatePanel";
 import { Button, EmailFrame, RecipientInput, inputClass } from "./ui";
 import { invoke, create, update, list, ENTITY, MANUSCRIPT, correspondingAuthor, manuscriptVars, fileToAttachment } from "./api";
 
@@ -234,6 +235,14 @@ export default function Composer({
             templateKey={templateKey}
             manuscriptId={relatedManuscriptId}
             recipient={(() => { const first = to[0] ? parseAddress(to[0]) : null; return first ? { email: first.email, name: first.name || variables.recipient_name || "" } : { email: "", name: variables.recipient_name || "" }; })()}
+            onFill={(vars) => setVariables((cur) => ({ ...cur, ...vars }))}
+          />
+        )}
+
+        {CERT_TEMPLATES.includes(templateKey) && (
+          <CertificatePanel
+            manuscriptId={relatedManuscriptId}
+            recipients={to.map((t) => parseAddress(t).email)}
             onFill={(vars) => setVariables((cur) => ({ ...cur, ...vars }))}
           />
         )}
