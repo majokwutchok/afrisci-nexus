@@ -10,6 +10,14 @@ import {
   FileText, ExternalLink, ChevronDown, ChevronUp, Clock, Filter, Pencil
 } from 'lucide-react';
 import EditProfileDialog from './EditProfileDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+
+async function decideApi(payload) {
+  const res = await base44.functions.invoke('roleApplication', { action: 'decide', ...payload });
+  const data = res?.data ?? res;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
 
 const ROLE_CONFIG = {
   author: { label: 'Author', color: 'bg-emerald-100 text-emerald-800 border-emerald-200', badgeBg: 'bg-emerald-500', icon: '✍️' },
@@ -35,7 +43,10 @@ function ApplicationCard({ app, isProcessing, onApprove, onDecline }) {
             {app.academic_title && <span className="text-xs text-slate-500">{app.academic_title}</span>}
           </div>
           <p className="text-sm text-slate-600">{app.affiliation}{app.country ? ` · ${app.country}` : ''}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{app.applicant_email}</p>
+          <p className="text-xs text-slate-400 mt-0.5">{app.applicant_email}{app.applicant_type ? ` · ${app.applicant_type === 'new' ? 'new to AfriSci' : 'existing member'}` : ''}</p>
+          {app.journal_titles?.length > 0 && (
+            <p className="text-xs text-slate-600 mt-1">Journals: {app.journal_titles.map(t => t.replace(/^AfriSci Journal of /, '')).join(', ')}</p>
+          )}
           {app.research_interests?.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-2">
               {app.research_interests.slice(0, 4).map(i => (
@@ -142,27 +153,38 @@ export default function AllApplications() {
 
   useEffect(() => { loadApplications(); }, []);
 
-  const handleDecision = async (app, decision) => {
+  const [decision, setDecision] = useState(null); // { app, decision, journal_ids, reason }
+  const [journals, setJournals] = useState([]);
+  const [notice, setNotice] = useState(null);
+  useEffect(() => {
+    base44.entities.Journal.list('title', 100).then(js => setJournals((Array.isArray(js) ? js : js?.items || []).filter(j => (j.status || 'active') === 'active'))).catch(() => {});
+  }, []);
+
+  // Editors need journals chosen and declines may carry a reason, so both open a short dialog first.
+  const handleDecision = (app, d) => {
+    setDecision({ app, decision: d, journal_ids: app.journal_ids || [], reason: '', error: '' });
+  };
+
+  const confirmDecision = async () => {
+    const { app, decision: d, journal_ids, reason } = decision;
+    if (d === 'approved' && app.role === 'editor' && !journal_ids.length) {
+      setDecision(x => ({ ...x, error: 'Choose at least one journal for this editor.' }));
+      return;
+    }
     setProcessingId(app.id);
-    await base44.entities.RoleApplication.update(app.id, {
-      status: decision,
-      reviewed_date: new Date().toISOString().split('T')[0],
-    });
-
-    // Send email notification
-    const isApproved = decision === 'approved';
-    const roleLabel = ROLE_CONFIG[app.role]?.label || app.role;
-    await base44.integrations.Core.SendEmail({
-      to: app.applicant_email,
-      subject: `${isApproved ? '🎉 Congratulations!' : 'Application Update'} — ${roleLabel} Application — AfriSci Nexus`,
-      body: isApproved
-        ? `Dear ${app.full_name},\n\nCongratulations! Your application to join AfriSci Nexus as a ${roleLabel} has been approved by our Chief Editor.\n\nYou now have access to your ${roleLabel} dashboard. Welcome to the AfriSci Nexus community!\n\nBest regards,\nMajok Wutchok\nChief Editor, AfriSci Nexus`
-        : `Dear ${app.full_name},\n\nThank you for your interest in joining AfriSci Nexus as a ${roleLabel}. After careful review by our editorial team, we are unable to approve your application at this time.\n\nYou are welcome to update your profile and reapply in the future. If you have questions, please contact us.\n\nBest regards,\nMajok Wutchok\nChief Editor, AfriSci Nexus`,
-    });
-
-    setApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: decision } : a));
+    try {
+      const r = await decideApi({ application_id: app.id, decision: d, journal_ids, reason });
+      setApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: d } : a));
+      setNotice({ kind: r.email?.ok === false && !r.email?.skipped ? 'warn' : 'ok', text: d === 'approved'
+        ? `${app.full_name} approved${r.journals?.length ? ` for ${r.journals.map(j => j.title).join(', ')}` : ''}. Access is active now${r.email?.ok ? ' and the approval email has been sent' : r.email?.error ? `, but the email failed: ${r.email.error}` : ''}.`
+        : `${app.full_name} declined${r.email?.ok ? ' and notified by email' : ''}.` });
+      setDecision(null);
+    } catch (e) {
+      setDecision(x => ({ ...x, error: e?.response?.data?.error || e.message }));
+    }
     setProcessingId(null);
   };
+
 
   const pending = applications.filter(a => a.status === 'pending' || a.status === 'under_review');
   const approved = applications.filter(a => a.status === 'approved');
