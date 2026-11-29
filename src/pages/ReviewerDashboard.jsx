@@ -259,6 +259,32 @@ export default function ReviewerDashboard() {
     </div>
   );
 
+  // Not an approved reviewer and nothing to review: explain how to become one instead of an empty dashboard.
+  const isReviewer = currentUser.reviewer_status === 'active' || currentUser.reviewer_status === 'inactive' && currentUser.reviewer_application_status === 'approved';
+  if (!isReviewer && currentUser.role !== 'admin' && myReviews.length === 0) {
+    const pendingApp = currentUser.reviewer_application_status === 'pending';
+    return (
+      <div className="flex items-center justify-center min-h-[70vh] p-6">
+        <Card className="max-w-lg w-full shadow-lg">
+          <CardContent className="p-8 text-center">
+            {pendingApp ? <Clock className="w-12 h-12 text-amber-500 mx-auto mb-4" /> : <Eye className="w-12 h-12 text-blue-600 mx-auto mb-4" />}
+            <h2 className="text-xl font-bold text-slate-900 mb-2">{pendingApp ? 'Your reviewer application is being reviewed' : 'Become an AfriSci Nexus peer reviewer'}</h2>
+            <p className="text-slate-600 mb-6">
+              {pendingApp
+                ? "Thank you for applying. Our editors usually decide within 7 to 10 working days, and we will email you. This dashboard opens automatically once you are approved."
+                : "Reviewers get early access to new research, certificates and recognition. Applying takes about five minutes."}
+            </p>
+            {pendingApp ? (
+              <Link to={createPageUrl('Dashboard')}><Button variant="outline">Back to my dashboard</Button></Link>
+            ) : (
+              <Link to={createPageUrl('Apply?role=reviewer')}><Button className="bg-blue-700 hover:bg-blue-800 text-white">Apply as a reviewer</Button></Link>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const stats = {
     pending: getReviewsByStatus('invited').length,
     active: getReviewsByStatus('accepted').length,
