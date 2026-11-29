@@ -52,6 +52,41 @@ const GROUPS = [
   },
 ];
 
+// Text for the LinkedIn company page (Edit page > Details). House style: no dashes.
+const LINKEDIN_TAGLINE = "Open access research from Africa, for the world. 12 peer reviewed journals, permanent DOIs, free to read.";
+const LINKEDIN_ABOUT = `AfriSci Nexus is an open access publishing platform that brings research from Africa to a global audience. We publish twelve peer reviewed journals covering medical research and public health, science and technology, artificial intelligence, agriculture and environment, geology and mining, business and economics, education, law and policy, the social sciences, the arts and humanities, and interdisciplinary research.
+
+Every article is free to read worldwide under a CC BY 4.0 licence, receives a permanent DOI registered through Crossref, and is linked to its authors' ORCID records so it can be found, cited and credited.
+
+We support researchers at every step: rigorous peer review with professional editorial support, manuscript formatting and editing services, fee waiver pools for early career researchers, and certified training in research methods, grant writing, publication ethics, AI ethics and peer review.
+
+For universities and research institutes, our institutional partnerships let enrolled authors publish across all twelve journals, with faster review, training cohorts and impact reports that support rankings and funding applications.
+
+Our weekly AfriSci Newsletter shares new African research, AI and emerging reads, calls for papers and publishing tips.
+
+Publish with us, review for us, or join an editorial board: afriscinexus.com`;
+const LINKEDIN_SPECIALTIES = [
+  "Open Access Publishing", "Peer Review", "African Research", "Academic Journals", "Scholarly Publishing",
+  "Research Dissemination", "Crossref DOI Registration", "Public Health Research", "Medical Research", "Agriculture and Environment",
+  "Artificial Intelligence Research", "Science and Technology", "Social Sciences", "Law and Policy", "Research Training",
+  "Manuscript Editing", "Research Impact", "Institutional Partnerships", "Early Career Researchers", "Research Ethics",
+];
+
+function CopyBlock({ label, text, hint }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-slate-100">
+        <div className="font-semibold text-sm text-slate-900">{label}{hint && <span className="ml-2 font-normal text-xs text-slate-500">{hint}</span>}</div>
+        <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+          {copied ? <><Check className="w-3.5 h-3.5 mr-1 text-emerald-600" />Copied</> : <><Copy className="w-3.5 h-3.5 mr-1" />Copy</>}
+        </Button>
+      </div>
+      <p className="px-4 py-3 text-sm text-slate-700 whitespace-pre-line">{text}</p>
+    </div>
+  );
+}
+
 const USED_IN = [
   ["Certificates of publication", "Logo at the top, your signature above the Chief Editor line, teal and gold frame."],
   ["Training course certificates", "Logo and your signature, Chief Editor, AfriSci Nexus."],
@@ -136,6 +171,26 @@ export default function BrandAssets() {
           </CardContent>
         </Card>
       ))}
+
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-slate-900"><Linkedin className="w-5 h-5 text-[#C3983C]" />LinkedIn page text</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-slate-500">On LinkedIn, open your company page, choose Edit page, then Details. Paste each part into the matching field.</p>
+          <CopyBlock label="Tagline" hint={`${LINKEDIN_TAGLINE.length} of 120 characters`} text={LINKEDIN_TAGLINE} />
+          <CopyBlock label="About us (Overview)" hint={`${LINKEDIN_ABOUT.length} of 2,000 characters`} text={LINKEDIN_ABOUT} />
+          <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-slate-100">
+              <div className="font-semibold text-sm text-slate-900">Specialties <span className="ml-2 font-normal text-xs text-slate-500">20 of 20, add them one at a time</span></div>
+            </div>
+            <div className="px-4 py-3 flex flex-wrap gap-2">
+              {LINKEDIN_SPECIALTIES.map((t) => (
+                <button key={t} type="button" title="Copy" onClick={() => navigator.clipboard?.writeText(t)}
+                  className="text-xs px-2.5 py-1 rounded-full border border-[#C3983C]/50 bg-[#FFFBEB] text-[#103A3D] hover:bg-[#FEF3C7]">{t}</button>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="border-0 shadow-sm">
         <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-slate-900"><Palette className="w-5 h-5 text-[#C3983C]" />Colours</CardTitle></CardHeader>
