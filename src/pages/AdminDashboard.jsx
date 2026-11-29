@@ -171,7 +171,7 @@ export default function AdminDashboard() {
             <TabsTrigger value="payments">Payment Management</TabsTrigger>
             <TabsTrigger value="compliance" className="text-purple-700 font-semibold">📋 Publisher Compliance</TabsTrigger>
             <TabsTrigger value="marketing_docs" className="text-indigo-700 font-semibold">📄 Marketing Docs</TabsTrigger>
-            <TabsTrigger value="brand" className="text-amber-700 font-semibold">🎨 Brand Assets</TabsTrigger>
+            <TabsTrigger value="brand" className="text-amber-700 font-semibold">🎨 Brand</TabsTrigger>
             <TabsTrigger value="business_card" className="text-blue-700 font-semibold">📇 Business Card</TabsTrigger>
             <TabsTrigger value="email_prospector" className="text-teal-700 font-semibold">📧 Email Prospector</TabsTrigger>
             <TabsTrigger value="campaigns" className="text-indigo-700 font-semibold">🚀 Campaigns</TabsTrigger>
