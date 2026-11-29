@@ -15,12 +15,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   bcc_archive: "",
   brand_color: "#1E40AF",
   accent_color: "#F59E0B",
-  logo_url: "",
+  logo_url: "https://afriscinexus.com/brand/logo-reverse.png",
   website_url: "https://afriscinexus.com",
   default_editor_name: "Dr. Majok Wutchok, PhD",
   default_editor_title: "Chief Editor",
   signature_html:
-    "<p>Kind regards,</p><p><strong>{{editor_name}}</strong><br>{{editor_title}}<br>AfriSci Nexus Editorial Office</p>",
+    '<p>Kind regards,</p><p><img src="https://afriscinexus.com/brand/signature.png" alt="Signature of Dr. Majok Wutchok" width="150" style="display:block;width:150px;max-width:150px;height:auto;border:0;margin:6px 0 2px;"><strong>{{editor_name}}</strong><br>{{editor_title}}<br>AfriSci Nexus Editorial Office</p>',
   footer_address: "Head Office: Perth, Western Australia, Australia",
   staff_roles: "admin",
 });
@@ -195,7 +195,7 @@ export function brandedLayout({ bodyHtml, subject = "", preheader = "", headerLa
   const site = s.website_url.replace(/\/$/, "");
   const font = "Segoe UI,Helvetica,Arial,sans-serif";
   const logo = safeUrl(s.logo_url)
-    ? `<img src="${escapeHtml(s.logo_url)}" alt="AfriSci Nexus" height="40" style="display:block;height:40px;border:0;">`
+    ? `<img src="${escapeHtml(s.logo_url)}" alt="AfriSci Nexus, African Scientific Excellence" height="62" style="display:block;height:62px;width:auto;border:0;">`
     : `<div style="font-family:${font};font-size:24px;font-weight:700;letter-spacing:-0.3px;color:#ffffff;">✦&nbsp;AfriSci<span style="color:${accent};">Nexus</span></div>` +
       `<div style="font-family:${font};font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:#BFDBFE;margin-top:4px;">African Scientific Excellence</div>`;
   const label = headerLabel
