@@ -24,7 +24,7 @@ import {
   Star // For reviewer badges
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import EditorInterestForm from "@/components/profile/EditorInterestForm";
+import RoleAccessCard from "@/components/profile/RoleAccessCard";
 
 const countries = [
   // Africa
@@ -198,7 +198,6 @@ export default function Profile() {
         facebook_url: user.facebook_url,
         linkedin_url: user.linkedin_url,
         x_url: user.x_url,
-        reviewer_status: user.reviewer_status,
         languages: user.languages,
         career_stage: user.career_stage
       });
@@ -549,25 +548,7 @@ export default function Profile() {
 
             <Separator />
 
-            <div>
-              <Label>Peer Review Status</Label>
-              <Select 
-                value={user.reviewer_status || "inactive"} 
-                onValueChange={(value) => handleInputChange('reviewer_status', value)}
-              >
-                <SelectTrigger className="mt-2">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="inactive">Not available for review</SelectItem>
-                  <SelectItem value="pending">Interested in reviewing</SelectItem>
-                  <SelectItem value="active">Active peer reviewer</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-slate-500 mt-1">
-                Help the scientific community by participating in peer review
-              </p>
-            </div>
+            {/* Reviewer and editor access is granted by the editorial team; see "Reviewer & editor roles" below. */}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="p-4 bg-emerald-50 rounded-lg border border-emerald-200">
@@ -592,13 +573,8 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        {/* Editor Interest Section */}
-        {user && (
-          <EditorInterestForm 
-            userProfile={user}
-            onSuccess={loadUserProfile}
-          />
-        )}
+        {/* Reviewer and editor roles: status, availability and how to apply */}
+        {user && <RoleAccessCard user={user} onChanged={loadUserProfile} />}
 
         {/* Save Button */}
         <div className="flex justify-center pt-6">
