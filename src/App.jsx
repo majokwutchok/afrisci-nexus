@@ -37,13 +37,14 @@ import Training from './pages/Training';
 import StudentDashboard from './pages/StudentDashboard';
 import VerifyCertificate from './pages/VerifyCertificate';
 
+import InstitutionTraining from './pages/InstitutionTraining';
+
 // Short address for the newsletter sign up page, which is served by a backend function so that
 // social media previews (Open Graph image and title) work.
 function SubscribeRedirect() {
   if (typeof window !== "undefined") window.location.replace(`https://afriscinexus.com/functions/subscribe${window.location.search}`);
   return null;
 }
-import InstitutionTraining from './pages/InstitutionTraining';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
