@@ -156,6 +156,20 @@ export default function AllApplications() {
   const [decision, setDecision] = useState(null); // { app, decision, journal_ids, reason }
   const [journals, setJournals] = useState([]);
   const [notice, setNotice] = useState(null);
+  const [syncing, setSyncing] = useState(false);
+  const syncAccess = async () => {
+    setSyncing(true);
+    try {
+      const res = await base44.functions.invoke('roleApplication', { action: 'sync_access' });
+      const r = res?.data ?? res;
+      if (r?.error) throw new Error(r.error);
+      const extra = r.editors_without_journals?.length ? ` Editors still needing journals: ${r.editors_without_journals.map(e => e.name).join(', ')}.` : '';
+      setNotice({ kind: 'ok', text: `Access updated for ${r.fixed} ${r.fixed === 1 ? 'person' : 'people'}.${extra}` });
+    } catch (e) {
+      setNotice({ kind: 'warn', text: e?.response?.data?.error || e.message });
+    }
+    setSyncing(false);
+  };
   useEffect(() => {
     base44.entities.Journal.list('title', 100).then(js => setJournals((Array.isArray(js) ? js : js?.items || []).filter(j => (j.status || 'active') === 'active'))).catch(() => {});
   }, []);
@@ -224,6 +238,9 @@ export default function AllApplications() {
             <div>
               <CardTitle className="text-lg">Role Applications</CardTitle>
               <p className="text-sm text-slate-500 mt-0.5">{pending.length} pending · {approved.length} approved · {declined.length} declined</p>
+              <button type="button" disabled={syncing} onClick={syncAccess} className="mt-1 text-xs font-medium text-blue-700 hover:underline disabled:opacity-50">
+                {syncing ? 'Syncing access…' : 'Sync access for approved applicants'}
+              </button>
             </div>
             {/* Role filter */}
             <div className="flex items-center gap-2">

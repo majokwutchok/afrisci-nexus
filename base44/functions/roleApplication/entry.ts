@@ -209,6 +209,30 @@ export default async function (req) {
         return json({ ok: true, status: decision, access_granted: decision === "approved", journals, email });
       }
 
+      case "sync_access": {
+        // Gives everyone with an approved application the access that approval should have granted
+        // (approvals made before access was granted automatically). Editors are listed, since they need journals.
+        if (!isAdmin(user)) return json({ error: "Only administrators can do this" }, 403);
+        const apps = await filterAll(db.RoleApplication, { status: "approved" }, "-created_date", 500);
+        let fixed = 0;
+        const editorsWithoutJournals = [];
+        for (const app of apps) {
+          const u = await userByEmail(db, app.applicant_email);
+          if (!u) continue;
+          const patch = {};
+          if (app.role === "author" && u.author_application_status !== "approved") patch.author_application_status = "approved";
+          if (app.role === "reviewer" && u.reviewer_status !== "active" && u.reviewer_status !== "inactive") { patch.reviewer_status = "active"; patch.reviewer_application_status = "approved"; }
+          if (app.role === "reviewer" && u.reviewer_application_status !== "approved") patch.reviewer_application_status = "approved";
+          if (app.role === "editor") {
+            const granted = app.granted_journal_ids || [];
+            if (granted.length) patch.editor_roles = [...new Set([...(u.editor_roles || []), ...granted])];
+            else if (!(u.editor_roles || []).length && !isAdmin(u)) editorsWithoutJournals.push({ name: app.full_name, email: app.applicant_email });
+          }
+          if (Object.keys(patch).length) { await db.User.update(u.id, patch); fixed++; }
+        }
+        return json({ ok: true, fixed, editors_without_journals: editorsWithoutJournals });
+      }
+
       case "set_access": {
         if (!isAdmin(user)) return json({ error: "Only administrators can change access" }, 403);
         const target = await userByEmail(db, p.email);
