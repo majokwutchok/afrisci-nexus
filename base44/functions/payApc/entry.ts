@@ -13,7 +13,7 @@ function page(title, html, status = 200) {
 <title>${esc(title)} · AfriSci Nexus</title></head>
 <body style="margin:0;background:${BRAND.page};font-family:${F};">
 <div style="max-width:560px;margin:40px auto;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.08);">
-  <div style="background:${BRAND.brand};padding:24px 32px;"><div style="font-size:22px;font-weight:700;color:#fff;">✦&nbsp;AfriSci<span style="color:${BRAND.accent};">Nexus</span></div>
+  <div style="background:${BRAND.brand};padding:24px 32px;"><img src="https://afriscinexus.com/brand/logo-reverse.png" alt="AfriSci Nexus, African Scientific Excellence" height="56" style="display:block;height:56px;width:auto;border:0;">
   <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:${BRAND.sky};margin-top:4px;">Article processing charge</div></div>
   <div style="height:4px;background:${BRAND.accent};"></div>
   <div style="padding:30px 32px;color:${BRAND.text};font-size:15px;line-height:1.65;">

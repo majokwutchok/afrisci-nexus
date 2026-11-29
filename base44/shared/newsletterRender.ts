@@ -271,8 +271,7 @@ export function renderNewsletter(issue = {}, opts = {}) {
     <tr><td bgcolor="${BRAND.brand}" class="nl-pad" style="background:${BRAND.brand};padding:26px 40px 22px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td valign="bottom">
-          <div style="font-family:${F};font-size:24px;font-weight:700;letter-spacing:-0.3px;color:#ffffff;">✦&nbsp;AfriSci<span style="color:${BRAND.accent};">Nexus</span></div>
-          <div style="font-family:${F};font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:${BRAND.sky};margin-top:4px;">African Scientific Excellence</div>
+          <img src="https://afriscinexus.com/brand/logo-reverse.png" alt="AfriSci Nexus, African Scientific Excellence" height="64" style="display:block;height:64px;width:auto;border:0;">
         </td>
         <td valign="bottom" align="right" style="font-family:${F};font-size:12px;color:${BRAND.sky};white-space:nowrap;">${esc(issueBits[0] || "")}</td>
       </tr></table>

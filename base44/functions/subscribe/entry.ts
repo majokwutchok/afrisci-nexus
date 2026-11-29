@@ -54,7 +54,7 @@ function html(body, { status = 200, canonical = SELF, cache = false } = {}) {
 *{box-sizing:border-box}body{margin:0;background:${BRAND.page};font-family:${F};color:${BRAND.text}}
 .card{max-width:620px;margin:32px auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(15,23,42,.08)}
 .hero{background:linear-gradient(160deg,${BRAND.brand},#172554);padding:30px 32px 26px;color:#fff}
-.logo{font-size:22px;font-weight:800}.logo span{color:${BRAND.accent}}
+.logo{display:block;height:68px;width:auto}
 .kicker{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:${BRAND.sky};margin-top:6px}
 h1{font-size:30px;line-height:1.15;margin:18px 0 8px;font-weight:800}
 .lead{color:#DBEAFE;font-size:15px;line-height:1.6;margin:0}
@@ -74,7 +74,7 @@ button:hover{filter:brightness(.95)}
 a{color:${BRAND.brand}}
 @media(max-width:640px){.card{margin:0;border-radius:0}.hero,.body{padding-left:22px;padding-right:22px}h1{font-size:26px}}
 </style></head><body><div class="card">
-<div class="hero"><div class="logo">✦&nbsp;AfriSci<span>Nexus</span></div><div class="kicker">${esc(NEWSLETTER_NAME)} · Weekly Discovery Newsletter</div>
+<div class="hero"><img class="logo" src="https://afriscinexus.com/brand/logo-reverse.png" alt="AfriSci Nexus, African Scientific Excellence"><div class="kicker">${esc(NEWSLETTER_NAME)} · Weekly Discovery Newsletter</div>
 <h1>Africa's research, in your inbox weekly.</h1><p class="lead">Join researchers, students and institutions across the continent who start their week with AfriSci.</p></div>
 <div class="bar"></div><div class="body">${body}</div></div></body></html>`, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache ? "public, max-age=300" : "no-store" } });
 }
@@ -105,7 +105,7 @@ function confirmEmail(link, name) {
   const h = `<!DOCTYPE html><html><body style="margin:0;background:${BRAND.page};font-family:${F};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.page};padding:24px 12px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;">
-<tr><td style="background:${BRAND.brand};padding:24px 32px;"><div style="font-size:22px;font-weight:700;color:#fff;">✦&nbsp;AfriSci<span style="color:${BRAND.accent};">Nexus</span></div>
+<tr><td style="background:${BRAND.brand};padding:24px 32px;"><img src="https://afriscinexus.com/brand/logo-reverse.png" alt="AfriSci Nexus, African Scientific Excellence" height="56" style="display:block;height:56px;width:auto;border:0;">
 <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:${BRAND.sky};margin-top:4px;">${esc(NEWSLETTER_NAME)}</div></td></tr>
 <tr><td style="height:4px;background:${BRAND.accent};font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="padding:30px 32px;color:${BRAND.text};font-size:15px;line-height:1.65;">
