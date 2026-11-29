@@ -168,9 +168,30 @@ function ideaBlocks(ideas) {
     </td></tr>`).join("")}`;
 }
 
+function researchBlocks(items) {
+  const list = (items || []).filter((r) => r && r.title && safeLink(r.url));
+  if (!list.length) return "";
+  const group = (label, intro, rows) => !rows.length ? "" : `<tr><td class="nl-pad" style="padding:14px 40px 2px;font-family:${F};">
+      <div style="font-size:15px;font-weight:700;color:${BRAND.brand};">${esc(label)}</div>
+      <div style="font-size:13px;color:${BRAND.muted};margin-top:2px;">${esc(intro)}</div>
+    </td></tr>${rows.map((r) => `<tr><td class="nl-pad" style="padding:8px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${BRAND.line};border-radius:8px;">
+        <tr><td style="padding:13px 16px;font-family:${F};">
+          <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${r.kind === "ai" ? "#7C3AED" : "#047857"};margin:0 0 5px;">${esc(r.source || (r.kind === "ai" ? "AI research" : "Research"))}${r.date ? ` &nbsp;·&nbsp; ${esc(formatDate(r.date))}` : ""}</div>
+          <div style="font-size:15px;font-weight:700;line-height:1.4;"><a href="${esc(safeLink(r.url))}" style="color:${BRAND.ink};text-decoration:none;">${esc(r.title)}</a></div>
+          ${r.authors ? `<div style="font-size:12px;color:${BRAND.muted};margin-top:3px;">${esc(clip(r.authors, 110))}</div>` : ""}
+          ${r.note ? `<div style="font-size:14px;line-height:1.55;color:${BRAND.text};margin-top:7px;"><strong style="color:${BRAND.accent};">Why it matters:</strong> ${esc(clip(r.note, 260))}</div>` : r.summary ? `<div style="font-size:14px;line-height:1.55;color:${BRAND.text};margin-top:7px;">${esc(clip(r.summary, 200))}</div>` : ""}
+          <div style="margin-top:7px;"><a href="${esc(safeLink(r.url))}" style="font-size:13px;font-weight:600;color:${BRAND.brand};text-decoration:none;">Read the paper &rarr;</a></div>
+        </td></tr>
+      </table>
+    </td></tr>`).join("")}`;
+  return `${sectionTitle("Research radar", "The latest reads from around the world")}
+  ${group("Research that can help Africa", "New open access studies with African authors, chosen for impact on the continent.", list.filter((r) => r.kind !== "ai"))}
+  ${group("AI and emerging reads", "Fresh papers and preprints on AI and emerging technology relevant to Africa.", list.filter((r) => r.kind === "ai"))}`
+
 /**
  * issue: { issue_number, issue_date, headline, editorial_message, journal_title, subject,
- *          sections: { new_articles[], highlight_articles[], upcoming_articles[], solution, ideas[], cta },
+ *          sections: { new_articles[], highlight_articles[], upcoming_articles[], research[], solution, ideas[], cta },
  *          articles: { [id]: { title, authors, journal, abstract, url, doi, date, cover } } }
  * opts:  { site, unsubscribeUrl, recipientNote }
  */
@@ -211,6 +232,7 @@ export function renderNewsletter(issue = {}, opts = {}) {
     body += sectionTitle("Future publications", "Coming soon to AfriSci Nexus");
     upcoming.forEach((a) => (body += articleCard(a, { forthcoming: true, compact: true })));
   }
+  body += researchBlocks(S.research);
   body += spotlight(S.solution);
   body += ideaBlocks(S.ideas);
   // Closing call to action
@@ -294,6 +316,13 @@ export function renderNewsletter(issue = {}, opts = {}) {
   addList("Newly published", fresh);
   addList("From the archive", picks);
   addList("Coming soon", upcoming, true);
+  const research = (S.research || []).filter((r) => r && r.title && safeLink(r.url));
+  [["RESEARCH THAT CAN HELP AFRICA", research.filter((r) => r.kind !== "ai")], ["AI AND EMERGING READS", research.filter((r) => r.kind === "ai")]].forEach(([label, rows]) => {
+    if (!rows.length) return;
+    lines.push(label);
+    rows.forEach((r) => lines.push(`* ${r.title} (${r.source || "Research"})`, `  ${safeLink(r.url)}`));
+    lines.push("");
+  });
   if (S.solution && S.solution.title) {
     lines.push(`${(S.solution.series_label || "Publishing Solutions Series").toUpperCase()}: ${S.solution.title}`, String(S.solution.body || "").trim());
     (S.solution.points || []).forEach((p) => lines.push(`* ${p}`));

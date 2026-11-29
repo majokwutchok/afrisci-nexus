@@ -10,6 +10,7 @@ import {
 } from "../../shared/newsletterContent.ts";
 import { unsubscribeUrl, sendBatch } from "../../shared/newsletterSend.ts";
 import { instrument } from "../../shared/newsletterTrack.ts";
+import { loadResearch, weeklyTopics } from "../../shared/researchRadar.ts";
 
 const EMAIL_IN_TEXT = /([^\s<>"',;]+@[^\s<>"',;]+\.[^\s<>"',;]{2,})/;
 /** "Name <email>", "email, Name", "Name, email" or plain email per line (CSV with a header row works too). */
@@ -74,7 +75,10 @@ export default async function (req) {
         const last = await find(db.Newsletter, {}, { sort: "-issue_number", limit: 1, fields: ["issue_number"] });
         const lastNo = last[0]?.issue_number || 0;
         const issueNumber = Number(p.issue_number) || lastNo + 1;
-        const [content, offers] = await Promise.all([loadContent(db, { site, journalId }), loadOffers(db)]);
+        const [content, offers, research] = await Promise.all([
+          loadContent(db, { site, journalId }), loadOffers(db),
+          loadResearch().catch((e) => ({ africa: [], ai: [], errors: [String(e?.message || e)] })),
+        ]);
         const solutions = buildSolutions({ site, ...offers });
         const journalTitle = journalId ? content.journals[journalId] || "" : "";
         const ideas = buildIdeas({ site, ...content, courses: offers.courses, issueNumber });
@@ -91,6 +95,7 @@ export default async function (req) {
             subject: `${NEWSLETTER_NAME} · Issue ${issueNumber}${content.fresh[0] ? `: ${content.fresh[0].title.slice(0, 70)}` : ""}`,
           },
           ideas,
+          research: { ...research, topics: weeklyTopics() },
           site,
           from: settings.from_email,
         });
@@ -192,6 +197,11 @@ ${p.focus ? `Editor's focus for this week: ${String(p.focus).slice(0, 300)}\n` :
           ...(done ? { status: sent > 0 ? "sent" : "failed", sent_at: new Date().toISOString() } : {}),
         });
         return json({ ok: true, done, sent, failed, total: list.length, sent_index: nextIndex, last_error: lastError });
+      }
+
+      case "research_radar": {
+        const research = await loadResearch({ topic: String(p.topic || "").slice(0, 80), days: Math.min(120, Math.max(7, Number(p.days) || 45)) });
+        return json({ ok: true, research: { ...research, topics: research.topic ? [research.topic] : weeklyTopics() } });
       }
 
       /* ---------------- tracking checks ---------------- */
