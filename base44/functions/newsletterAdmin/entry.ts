@@ -46,7 +46,7 @@ async function addMembers(db, listId, contacts, source) {
 }
 
 async function issueEngagement(db, newsletterId) {
-  const ev = await find(db.NewsletterEvent, { newsletter_id: newsletterId }, { sort: "created_date", limit: 5000, fields: ["email", "type", "url", "device", "created_date"] });
+  const ev = await find(db.NewsletterEvent, { newsletter_id: newsletterId, is_test: { $ne: true } }, { sort: "created_date", limit: 5000, fields: ["email", "type", "url", "device", "created_date"] });
   return ev;
 }
 
@@ -134,8 +134,12 @@ ${p.focus ? `Editor's focus for this week: ${String(p.focus).slice(0, 300)}\n` :
         const issue = p.issue || {};
         const unsub = await unsubscribeUrl(site, to, issue.id || "");
         const r = renderNewsletter(issue, { site, unsubscribeUrl: unsub });
+        // Test sends are tracked as tests so editors can confirm tracking without touching real figures.
+        const html = /^[A-Za-z0-9]{6,40}$/.test(String(issue.id || ""))
+          ? await instrument(r.html, { site, newsletterId: issue.id, email: to, test: true }).catch(() => r.html)
+          : r.html;
         await sendBatch([{
-          to, subject: `[Test] ${r.subject}`, html: r.html, text: r.text,
+          to, subject: `[Test] ${r.subject}`, html, text: r.text,
           headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         }], { from, replyTo: settings.from_email });
         return json({ ok: true, to });
@@ -190,11 +194,33 @@ ${p.focus ? `Editor's focus for this week: ${String(p.focus).slice(0, 300)}\n` :
         return json({ ok: true, done, sent, failed, total: list.length, sent_index: nextIndex, last_error: lastError });
       }
 
+      /* ---------------- tracking checks ---------------- */
+      case "test_status": {
+        const ev = await find(db.NewsletterEvent, { newsletter_id: p.newsletter_id, is_test: true }, { sort: "-created_date", limit: 200, fields: ["email", "type", "device", "created_date"] });
+        return json({ ok: true, events: ev });
+      }
+      case "track_selftest": {
+        // Signs a real pixel for a throwaway id, loads it over the public URL, then checks the event landed.
+        const n = `selftest${Date.now().toString(36)}`;
+        const probe = await instrument("<html><body></body></html>", { site, newsletterId: n, email: user.email, test: true });
+        const src = (probe.match(/src="([^"]+)"/) || [])[1]?.replace(/&amp;/g, "&");
+        const t0 = Date.now();
+        const res = await fetch(src, { headers: { "user-agent": "AfriSci tracking self test" } }).catch((e) => ({ ok: false, status: 0, statusText: String(e?.message || e) }));
+        const gif = res.ok && String(res.headers?.get?.("content-type") || "").includes("image/gif");
+        let landed = [];
+        for (let i = 0; i < 5 && !landed.length; i++) {
+          landed = await find(db.NewsletterEvent, { newsletter_id: n }, { limit: 5 });
+          if (!landed.length) await new Promise((r) => setTimeout(r, 600));
+        }
+        for (const e of landed) await db.NewsletterEvent.delete(e.id).catch(() => {});
+        return json({ ok: gif && landed.length > 0, pixel_served: gif, status: res.status, event_recorded: landed.length > 0, ms: Date.now() - t0, pixel_host: src ? new URL(src).host : "" });
+      }
+
       /* ---------------- analytics ---------------- */
       case "analytics_overview": {
         const issues = await find(db.Newsletter, { status: { $in: ["sent", "sending"] } }, { sort: "-sent_at", limit: 100, fields: ["id", "issue_number", "headline", "subject", "sent_at", "send_date", "sent_count", "recipient_count", "failed_count", "journal_title", "status"] });
         const ids = issues.map((i) => i.id);
-        const ev = ids.length ? await find(db.NewsletterEvent, { newsletter_id: { $in: ids } }, { limit: 5000, fields: ["newsletter_id", "email", "type"] }) : [];
+        const ev = ids.length ? await find(db.NewsletterEvent, { newsletter_id: { $in: ids }, is_test: { $ne: true } }, { limit: 5000, fields: ["newsletter_id", "email", "type"] }) : [];
         const un = ids.length ? await find(db.NewsletterSuppression, { newsletter_id: { $in: ids } }, { limit: 5000, fields: ["newsletter_id"] }) : [];
         const agg = {};
         ev.forEach((e) => {

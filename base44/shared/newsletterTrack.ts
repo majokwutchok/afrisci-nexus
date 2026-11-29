@@ -32,7 +32,9 @@ const unescapeAttr = (v) => v.replace(/&amp;/g, "&").replace(/&quot;/g, '"').rep
 const escapeAttr = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 
 /** Adds an open pixel and wraps every http(s) link (except unsubscribe) in a signed click redirect. */
-export async function instrument(html, { site, newsletterId, email }) {
+export async function instrument(html, { site, newsletterId, email, test = false }) {
+  const kc = test ? "ct" : "c";
+  const ko = test ? "ot" : "o";
   const k = await key();
   const base = `${String(site).replace(/\/$/, "")}/functions/nlTrack`;
   const n = String(newsletterId);
@@ -42,12 +44,12 @@ export async function instrument(html, { site, newsletterId, email }) {
   for (const h of hrefs) {
     const url = unescapeAttr(h);
     if (url.includes("/functions/newsletterUnsubscribe") || url.length > 1500) continue;
-    const s = await sign(k, `c|${n}|${r}|${url}`);
-    cache.set(h, `${base}?k=c&n=${encodeURIComponent(n)}&r=${r}&u=${encodeURIComponent(url)}&s=${s}`);
+    const s = await sign(k, `${kc}|${n}|${r}|${url}`);
+    cache.set(h, `${base}?k=${kc}&n=${encodeURIComponent(n)}&r=${r}&u=${encodeURIComponent(url)}&s=${s}`);
   }
   let out = html.replace(/href="(https?:\/\/[^"]+)"/g, (m, h) => (cache.has(h) ? `href="${escapeAttr(cache.get(h))}"` : m));
-  const os = await sign(k, `o|${n}|${r}|`);
-  const pixel = `<img src="${escapeAttr(`${base}?k=o&n=${encodeURIComponent(n)}&r=${r}&s=${os}`)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;">`;
+  const os = await sign(k, `${ko}|${n}|${r}|`);
+  const pixel = `<img src="${escapeAttr(`${base}?k=${ko}&n=${encodeURIComponent(n)}&r=${r}&s=${os}`)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;">`;
   out = out.includes("</body>") ? out.replace("</body>", `${pixel}</body>`) : out + pixel;
   return out;
 }

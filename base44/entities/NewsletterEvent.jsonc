@@ -15,6 +15,11 @@
         "click"
       ]
     },
+    "is_test": {
+      "type": "boolean",
+      "default": false,
+      "description": "Opens and clicks on test sends, kept out of the real figures"
+    },
     "url": {
       "type": "string"
     },
