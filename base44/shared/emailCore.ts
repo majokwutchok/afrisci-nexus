@@ -48,6 +48,7 @@ export const VARIABLE_CATALOG = Object.freeze({
   payment_due_date: { label: "Payment due date", sample: "6 November 2026" },
   amount_paid: { label: "Amount paid", sample: "USD 250" },
   role_name: { label: "Role", sample: "Associate Editor" },
+  dashboard_url: { label: "Dashboard link", sample: "https://afriscinexus.com/ReviewerDashboard" },
   institution_name: { label: "Institution", sample: "University of Nairobi" },
   custom_message: { label: "Message", sample: "Thank you for getting in touch with AfriSci Nexus.", multiline: true },
   missing_items: { label: "Missing items", sample: "A signed cover letter\nThe completed author declaration form", multiline: true },

@@ -302,13 +302,22 @@ export const DEFAULT_TEMPLATES = [
 
   // ------------------------------------------------------------ editorial / applications
   {
+    key: "application_received",
+    name: "Application received",
+    category: "editorial",
+    header_label: "Application received",
+    description: "Confirms that an author, reviewer or editor application has arrived.",
+    subject: "We have received your {{role_name}} application",
+    body_html: `<p>Dear {{recipient_name}},</p><p>Thank you for applying to join AfriSci Nexus as a <strong>{{role_name}}</strong>{{#if journal_name}} for {{journal_name}}{{/if}}. Your application has reached our editorial team.</p>[box]<p style="margin:0 0 4px;"><strong>What happens next</strong></p><p style="margin:0 0 4px;">1. Our editors review your profile, expertise and documents, usually within 7 to 10 working days.</p><p style="margin:0 0 4px;">2. We email you the decision.</p><p style="margin:0;">3. Once approved, your account opens the matching dashboard automatically.</p>[/box]<p>You can check the status of your application at any time from your dashboard.</p>[button: Check my application | {{portal_url}}/Dashboard]`,
+  },
+  {
     key: "application_approved",
     name: "Application approved",
     category: "editorial",
     header_label: "Welcome aboard",
     description: "Approves an author, reviewer or editor application.",
     subject: "Your {{role_name}} application has been approved",
-    body_html: `<p>Dear {{recipient_name}},</p><p>We are pleased to inform you that your application to join AfriSci Nexus as a <strong>{{role_name}}</strong>{{#if journal_name}} for {{journal_name}}{{/if}} has been <strong>approved</strong>.</p><p>Your account now has access to the relevant tools. Please sign in and complete your profile, including your areas of expertise and ORCID iD.</p>[button: Sign in to AfriSci Nexus | {{portal_url}}/Profile]<p>Welcome to the AfriSci Nexus community.</p>`,
+    body_html: `<p>Dear {{recipient_name}},</p><p>We are pleased to inform you that your application to join AfriSci Nexus as a <strong>{{role_name}}</strong>{{#if journal_name}} for {{journal_name}}{{/if}} has been <strong>approved</strong>.</p><p>Your account now has access to the relevant tools. Please sign in and complete your profile, including your areas of expertise and ORCID iD.</p>{{#if dashboard_url}}[button: Open your {{role_name}} dashboard | {{dashboard_url}}]{{else}}[button: Sign in to AfriSci Nexus | {{portal_url}}/Profile]{{/if}}<p>Welcome to the AfriSci Nexus community.</p>`,
   },
   {
     key: "application_declined",
