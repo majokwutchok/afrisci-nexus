@@ -42,6 +42,14 @@
       "type": "string",
       "format": "date"
     },
+    "certificate_type": { "type": "string", "enum": ["course", "publication"], "default": "course", "description": "Training course certificate or certificate of publication" },
+    "manuscript_id": { "type": "string", "description": "Published article this certificate is for" },
+    "journal_title": { "type": "string", "description": "Journal the article was published in" },
+    "doi": { "type": "string", "description": "Article DOI" },
+    "publication_date": { "type": "string", "description": "Date the article was published" },
+    "author_affiliation": { "type": "string", "description": "Author institution shown on the certificate" },
+    "author_index": { "type": "number", "description": "Author position in the article byline" },
+    "author_count": { "type": "number", "description": "Number of authors of the article" },
     "status": {
       "type": "string",
       "enum": [
