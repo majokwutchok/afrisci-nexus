@@ -142,8 +142,11 @@ export default async function (req) {
       const email = normEmail(unb64u(url.searchParams.get("c")));
       const from = cleanSrc(url.searchParams.get("f"));
       const name = String(url.searchParams.get("nm") || "").slice(0, 120);
-      const ok = validEmail(email) && (await sign(`confirm|${email}|${from}|${name}`)) === url.searchParams.get("s");
-      if (!ok) return html(`<div class="note err">This confirmation link is not valid. Please subscribe again below.</div>${formBody({ src })}`, { status: 400 });
+      const day = Number(url.searchParams.get("d") || 0);
+      const today = Math.floor(Date.now() / 86400_000);
+      const fresh = Number.isInteger(day) && day <= today && today - day <= 7; // links last 7 days
+      const ok = fresh && validEmail(email) && (await sign(`confirm|${email}|${from}|${name}|${day}`)) === url.searchParams.get("s");
+      if (!ok) return html(`<div class="note err">This confirmation link is not valid or has expired (links last 7 days). Please subscribe again below.</div>${formBody({ src })}`, { status: 400 });
 
       const subs = await find(db.NewsletterSubscriber, { email }, { limit: 5 });
       if (subs.length) {
@@ -204,8 +207,9 @@ export default async function (req) {
       if (active.length && !suppressed.length) return reply("check_inbox", CHECK, checkHtml);
 
       await db.ReaderThrottle.create({ manuscript_id: "newsletter_confirm_mail", ip_hash: addrKey }).catch(() => {});
-      const s = await sign(`confirm|${email}|${from}|${name}`);
-      const link = `${SELF}?c=${b64u(email)}&f=${encodeURIComponent(from)}&nm=${encodeURIComponent(name)}&s=${s}`;
+      const day = Math.floor(Date.now() / 86400_000);
+      const s = await sign(`confirm|${email}|${from}|${name}|${day}`);
+      const link = `${SELF}?c=${b64u(email)}&f=${encodeURIComponent(from)}&nm=${encodeURIComponent(name)}&d=${day}&s=${s}`;
       const { settings } = await loadSettings(createClientFromRequest(req));
       const msg = confirmEmail(link, name);
       await sendBatch([{ to: email, subject: `Confirm your ${NEWSLETTER_NAME} subscription`, html: msg.html, text: msg.text }],
