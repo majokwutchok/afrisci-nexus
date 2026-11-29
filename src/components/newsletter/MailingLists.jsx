@@ -15,7 +15,7 @@ const PLATFORMS = [
   ["whatsapp", "WhatsApp", (u) => `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${u}`)}`],
 ];
 
-function ShareCard() {
+export function ShareCard() {
   const [copied, setCopied] = useState("");
   const copy = async (k, text) => {
     try { await navigator.clipboard.writeText(text); setCopied(k); setTimeout(() => setCopied(""), 1800); } catch { window.prompt("Copy this link", text); }

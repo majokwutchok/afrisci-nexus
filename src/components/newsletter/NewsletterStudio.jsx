@@ -6,11 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import NewsletterAnalytics from "./NewsletterAnalytics";
-import MailingLists from "./MailingLists";
+import MailingLists, { ShareCard } from "./MailingLists";
 import ResearchRadar from "./ResearchRadar";
 import {
   Newspaper, Plus, Sparkles, Send, Save, Eye, ArrowUp, ArrowDown, X, Loader2, Users, Lightbulb,
-  ChevronLeft, BarChart3, ListChecks, Microscope, Monitor, Smartphone, FlaskConical, CheckCircle2, AlertTriangle, Copy, RefreshCw, BookOpen, Wand2,
+  ChevronLeft, BarChart3, ListChecks, Microscope, Share2, Monitor, Smartphone, FlaskConical, CheckCircle2, AlertTriangle, Copy, RefreshCw, BookOpen, Wand2,
 } from "lucide-react";
 
 const ENTITY = "Newsletter";
@@ -123,6 +123,7 @@ const HUB_TABS = [
   ["issues", Newspaper, "Issues"],
   ["analytics", BarChart3, "Analytics"],
   ["lists", ListChecks, "Mailing lists"],
+  ["share", Share2, "Share & subscribe"],
 ];
 
 export default function NewsletterStudio() {
@@ -140,6 +141,15 @@ export default function NewsletterStudio() {
       {tab === "issues" && <IssuesStudio />}
       {tab === "analytics" && <NewsletterAnalytics />}
       {tab === "lists" && <MailingLists />}
+      {tab === "share" && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-blue-800 px-6 py-5">
+            <div className="text-white text-xl font-bold flex items-center gap-2"><Share2 className="w-5 h-5 text-amber-500" />Share &amp; subscribe</div>
+            <div className="text-xs text-blue-200 mt-1">Your public sign up link for social media, email signatures and websites. New readers confirm by email, then join your subscribers and the "Social media sign ups" mailing list.</div>
+          </div>
+          <ShareCard />
+        </div>
+      )}
     </div>
   );
 }
