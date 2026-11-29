@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { ensurePublicationCertificates } from '../../shared/pubCertificate.ts';
 
 const DOI_PREFIX = "10.67418";
 
@@ -83,6 +84,11 @@ Deno.serve(async (req) => {
     // Notify Google Search Console so it discovers the new article faster
     const googleResult = await notifyGoogle(base44);
 
+    // Issue each author's certificate of publication (attached to the publication email).
+    let certificates = 0;
+    try { certificates = (await ensurePublicationCertificates(base44.asServiceRole.entities, manuscript_id)).certificates.length; }
+    catch (e) { console.error('certificates', e?.message || e); }
+
     return Response.json({
       success: true,
       doi,
@@ -91,6 +97,7 @@ Deno.serve(async (req) => {
       crossref_registered: crossrefResult?.success === true,
       crossref_batch_id: crossrefResult?.batch_id || null,
       google_notified: googleResult?.success === true,
+      certificates_issued: certificates,
     });
 
   } catch (error) {
