@@ -110,7 +110,7 @@ function ApplicationCard({ app, isProcessing, onApprove, onDecline }) {
   );
 }
 
-function ReviewedCard({ app, status, onEdit }) {
+function ReviewedCard({ app, status, onEdit, onAssign }) {
   const cfg = ROLE_CONFIG[app.role] || ROLE_CONFIG.author;
   const isApproved = status === 'approved';
   const canEdit = isApproved && (app.role === 'editor' || app.role === 'reviewer');
@@ -125,6 +125,9 @@ function ReviewedCard({ app, status, onEdit }) {
         <p className="text-sm text-slate-600">{app.affiliation}{app.country ? ` · ${app.country}` : ''}</p>
         <p className="text-xs text-slate-500">{app.applicant_email}</p>
       </div>
+      {isApproved && app.role === 'editor' && onAssign && (
+        <Button variant="outline" size="sm" onClick={() => onAssign(app)}>Assign journals</Button>
+      )}
       {canEdit && (
         <Button variant="outline" size="sm" onClick={() => onEdit(app)}>
           <Pencil className="w-3.5 h-3.5 mr-1" /> Edit
@@ -293,7 +296,7 @@ export default function AllApplications() {
                   <AlertCircle className="w-12 h-12 mx-auto mb-3 opacity-40" />
                   <p>No approved applications yet</p>
                 </div>
-              ) : filterByRole(approved).map(app => <ReviewedCard key={app.id} app={app} status="approved" onEdit={setEditingApp} />)}
+              ) : filterByRole(approved).map(app => <ReviewedCard key={app.id} app={app} status="approved" onEdit={setEditingApp} onAssign={(a) => handleDecision({ ...a, journal_ids: a.granted_journal_ids?.length ? a.granted_journal_ids : a.journal_ids }, 'approved')} />)}
             </TabsContent>
 
             <TabsContent value="declined" className="space-y-3">
