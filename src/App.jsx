@@ -36,6 +36,13 @@ import Advertise from './pages/Advertise';
 import Training from './pages/Training';
 import StudentDashboard from './pages/StudentDashboard';
 import VerifyCertificate from './pages/VerifyCertificate';
+
+// Short address for the newsletter sign up page, which is served by a backend function so that
+// social media previews (Open Graph image and title) work.
+function SubscribeRedirect() {
+  if (typeof window !== "undefined") window.location.replace(`https://afriscinexus.com/functions/subscribe${window.location.search}`);
+  return null;
+}
 import InstitutionTraining from './pages/InstitutionTraining';
 
 const { Pages, Layout, mainPage } = pagesConfig;
@@ -89,6 +96,7 @@ const AuthenticatedApp = () => {
         />
       ))}
       <Route path="/ManuscriptEditor" element={<LayoutWrapper currentPageName="ManuscriptEditor"><ManuscriptEditor /></LayoutWrapper>} />
+      <Route path="/subscribe" element={<SubscribeRedirect />} />
       <Route path="/PrivacyPolicy" element={<LayoutWrapper currentPageName="PrivacyPolicy"><PrivacyPolicy /></LayoutWrapper>} />
       <Route path="/InstitutionalPartnership" element={<LayoutWrapper currentPageName="InstitutionalPartnership"><InstitutionalPartnership /></LayoutWrapper>} />
       <Route path="/Accreditations" element={<LayoutWrapper currentPageName="Accreditations"><Accreditations /></LayoutWrapper>} />

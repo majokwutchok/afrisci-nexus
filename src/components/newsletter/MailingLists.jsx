@@ -4,7 +4,54 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ListChecks, Plus, Loader2, Trash2, Upload, Users, ChevronLeft, Download, Search, RefreshCw } from "lucide-react";
+import { ListChecks, Plus, Loader2, Trash2, Upload, Users, ChevronLeft, Download, Search, RefreshCw, Share2, Copy, Check, ExternalLink } from "lucide-react";
+
+const SUB_URL = "https://afriscinexus.com/functions/subscribe";
+const SHARE_TEXT = "Get the AfriSci Newsletter: new African research, AI and emerging reads, calls for papers and publishing tips, free every Monday.";
+const PLATFORMS = [
+  ["linkedin", "LinkedIn", (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}`],
+  ["x", "X", (u) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(SHARE_TEXT)}`],
+  ["facebook", "Facebook", (u) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}`],
+  ["whatsapp", "WhatsApp", (u) => `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${u}`)}`],
+];
+
+function ShareCard() {
+  const [copied, setCopied] = useState("");
+  const copy = async (k, text) => {
+    try { await navigator.clipboard.writeText(text); setCopied(k); setTimeout(() => setCopied(""), 1800); } catch { window.prompt("Copy this link", text); }
+  };
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      <div className="flex items-center gap-2 font-semibold text-sm text-slate-900"><Share2 className="w-4 h-4 text-blue-800" />Share your subscribe link</div>
+      <p className="text-xs text-slate-500 mt-0.5 mb-3">Post this link anywhere. The branded image below appears automatically when it is pasted on LinkedIn, Facebook, X, WhatsApp and most other apps. New readers confirm by email and land in the "Social media sign ups" list and your subscribers.</p>
+      <div className="grid md:grid-cols-[1fr_320px] gap-4 items-start">
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <Input readOnly value={SUB_URL} onFocus={(e) => e.target.select()} className="font-mono text-xs" />
+            <Button variant="outline" onClick={() => copy("main", SUB_URL)}>{copied === "main" ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}</Button>
+            <Button variant="outline" onClick={() => window.open(SUB_URL, "_blank", "noopener")}><ExternalLink className="w-4 h-4" /></Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {PLATFORMS.map(([k, label, make]) => {
+              const u = `${SUB_URL}?src=${k}`;
+              return (
+                <div key={k} className="flex rounded-md border border-slate-200 overflow-hidden text-sm">
+                  <button type="button" className="px-3 py-1.5 hover:bg-slate-50 font-medium" onClick={() => window.open(make(u), "_blank", "noopener,width=640,height=600")}>Share on {label}</button>
+                  <button type="button" title={`Copy ${label} link`} className="px-2 border-l border-slate-200 hover:bg-slate-50" onClick={() => copy(k, u)}>{copied === k ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}</button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-slate-500">The platform buttons add <code>?src=linkedin</code> and similar, so each member shows where they signed up. Suggested post text: <em>{SHARE_TEXT}</em> <button type="button" className="text-blue-800 underline" onClick={() => copy("text", `${SHARE_TEXT} ${SUB_URL}`)}>{copied === "text" ? "copied" : "copy text and link"}</button></p>
+        </div>
+        <div className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+          <img src="/og-subscribe.png" alt="Social share preview" className="w-full block" />
+          <div className="px-3 py-2"><div className="text-[11px] text-slate-500 uppercase">afriscinexus.com</div><div className="text-sm font-semibold text-slate-900 leading-snug">Subscribe to the AfriSci Newsletter</div></div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 async function call(action, payload = {}) {
   const res = await base44.functions.invoke("newsletterAdmin", { action, ...payload });
@@ -166,6 +213,7 @@ export default function MailingLists() {
         <div className="text-white text-xl font-bold flex items-center gap-2"><ListChecks className="w-5 h-5 text-amber-500" />Mailing lists</div>
         <div className="text-xs text-blue-200 mt-1">Build your own audiences: partner universities, reviewers, a conference contact list, or everyone who has not opened recent issues. Pick lists in any issue's Audience section.</div>
       </div>
+      <ShareCard />
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
         <div className="font-semibold text-sm text-slate-900 mb-2">New list</div>
         <div className="flex flex-wrap gap-2">
