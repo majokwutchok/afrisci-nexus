@@ -187,7 +187,8 @@ function researchBlocks(items) {
     </td></tr>`).join("")}`;
   return `${sectionTitle("Research radar", "The latest reads from around the world")}
   ${group("Research that can help Africa", "New open access studies with African authors, chosen for impact on the continent.", list.filter((r) => r.kind !== "ai"))}
-  ${group("AI and emerging reads", "Fresh papers and preprints on AI and emerging technology relevant to Africa.", list.filter((r) => r.kind === "ai"))}`
+  ${group("AI and emerging reads", "Fresh papers and preprints on AI and emerging technology relevant to Africa.", list.filter((r) => r.kind === "ai"))}`;
+}
 
 /**
  * issue: { issue_number, issue_date, headline, editorial_message, journal_title, subject,
