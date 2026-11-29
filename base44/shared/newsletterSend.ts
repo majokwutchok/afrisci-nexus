@@ -31,6 +31,12 @@ export async function verifyUnsubscribe(email, sig) {
 }
 
 /** Send up to 100 individual emails in one Resend batch call. msgs: [{to, subject, html, text, headers}] */
+/** Replies to bulk mail land in the Email Centre inbox (Resend receiving domain), not an outside mailbox. */
+export function inboxReplyAddress(settings) {
+  const domain = String(settings?.inbound_domain || "").trim();
+  return domain ? `editorial@${domain}` : settings?.from_email;
+}
+
 export async function sendBatch(msgs, { from, replyTo }) {
   const apiKey = await getSecret("RESEND_API_KEY");
   if (!apiKey) throw new Error("RESEND_API_KEY secret is not set");

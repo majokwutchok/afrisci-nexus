@@ -8,7 +8,7 @@ import {
   loadContent, loadOffers, buildSolutions, solutionForIssue, buildIdeas,
   suggestHeadline, suggestIntro, resolveRecipients, validEmail, normEmail, find,
 } from "../../shared/newsletterContent.ts";
-import { unsubscribeUrl, sendBatch } from "../../shared/newsletterSend.ts";
+import { unsubscribeUrl, sendBatch, inboxReplyAddress } from "../../shared/newsletterSend.ts";
 import { instrument } from "../../shared/newsletterTrack.ts";
 import { loadResearch, weeklyTopics } from "../../shared/researchRadar.ts";
 
@@ -146,7 +146,7 @@ ${p.focus ? `Editor's focus for this week: ${String(p.focus).slice(0, 300)}\n` :
         await sendBatch([{
           to, subject: `[Test] ${r.subject}`, html, text: r.text,
           headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-        }], { from, replyTo: settings.from_email });
+        }], { from, replyTo: inboxReplyAddress(settings) });
         return json({ ok: true, to });
       }
 
@@ -184,7 +184,7 @@ ${p.focus ? `Editor's focus for this week: ${String(p.focus).slice(0, 300)}\n` :
             msgs.push({ to, subject: r.subject, html, text: r.text, headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
           }
           try {
-            sent += await sendBatch(msgs, { from, replyTo: settings.from_email });
+            sent += await sendBatch(msgs, { from, replyTo: inboxReplyAddress(settings) });
           } catch (e) {
             failed += chunk.length;
             lastError = String(e?.message || e).slice(0, 500);

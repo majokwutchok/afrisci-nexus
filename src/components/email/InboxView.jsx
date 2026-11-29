@@ -44,6 +44,22 @@ export default function InboxView({ templates, settings, user, suggestions, onTo
     }
   }, []);
 
+  // Refresh also asks Resend for any mail the webhook did not deliver, so no reply is ever missed.
+  const [syncing, setSyncing] = useState(false);
+  const checkMail = useCallback(async () => {
+    setSyncing(true);
+    try {
+      const r = await invoke("emailAdmin", { action: "sync_inbound" });
+      if (r?.imported) onToast?.({ kind: "success", text: `${r.imported} new message${r.imported === 1 ? "" : "s"} received` });
+    } catch (e) {
+      onToast?.({ kind: "error", text: `Couldn't check for new mail: ${e.message}` });
+    }
+    await load();
+    setSyncing(false);
+  }, [load, onToast]);
+  useEffect(() => { checkMail(); /* once on open */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     load();
     const poll = setInterval(load, 30000);
@@ -101,7 +117,7 @@ export default function InboxView({ templates, settings, user, suggestions, onTo
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search mail" aria-label="Search mail" className="h-9 w-full rounded-lg bg-slate-100 pl-8 pr-3 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-200" />
           </div>
-          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={load} aria-label="Refresh" title="Refresh" />
+          <Button variant="ghost" size="sm" icon={RefreshCw} onClick={checkMail} disabled={syncing} aria-label="Check for new mail" title="Check for new mail" />
         </div>
         <div className="flex-1 overflow-y-auto">
           {folder === "drafts" ? (

@@ -68,6 +68,8 @@ function templateRecord(t: any) {
   };
 }
 
+import { handleReceived } from "../../shared/emailReceive.ts";
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
   try {
@@ -93,6 +95,24 @@ Deno.serve(async (req) => {
           sample_reply_address: await threadReplyAddress("THREADID", settings, await threadSecret()),
           user: { email: user.email, role: user.role },
         });
+      }
+
+      case "sync_inbound": {
+        // Pulls recent mail straight from Resend and stores anything the webhook missed.
+        const listing = await resendGet("/emails/receiving?limit=50");
+        const items = Array.isArray(listing?.data) ? listing.data : [];
+        let imported = 0, skipped = 0;
+        const errors = [];
+        for (const e of items) {
+          if (!e?.id) continue;
+          const [have] = await filterAll(db.EmailMessage, { provider_message_id: e.id }, "-created_date", 1);
+          if (have) { skipped++; continue; }
+          try {
+            const r = await handleReceived(base44, db, { email_id: e.id, from: e.from, to: e.to, cc: e.cc, subject: e.subject, created_at: e.created_at });
+            if (r?.ok && !r.duplicate) imported++;
+          } catch (err) { errors.push(String(err?.message || err).slice(0, 120)); }
+        }
+        return json({ ok: true, checked: items.length, imported, skipped, errors: errors.slice(0, 5) });
       }
 
       case "seed_templates": {

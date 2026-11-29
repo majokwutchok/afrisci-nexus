@@ -5,7 +5,7 @@
 // activates the subscriber and adds them to the "Social media sign ups" mailing list.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.63";
 import { getSecret, loadSettings } from "../../shared/emailServer.ts";
-import { sendBatch } from "../../shared/newsletterSend.ts";
+import { sendBatch, inboxReplyAddress } from "../../shared/newsletterSend.ts";
 import { find, normEmail, validEmail } from "../../shared/newsletterContent.ts";
 import { BRAND, esc, NEWSLETTER_NAME } from "../../shared/newsletterRender.ts";
 
@@ -194,7 +194,7 @@ export default async function (req) {
       const { settings } = await loadSettings(createClientFromRequest(req));
       const msg = confirmEmail(link, name);
       await sendBatch([{ to: email, subject: `Confirm your ${NEWSLETTER_NAME} subscription`, html: msg.html, text: msg.text }],
-        { from: `${NEWSLETTER_NAME} <${settings.from_email}>`, replyTo: settings.from_email });
+        { from: `${NEWSLETTER_NAME} <${settings.from_email}>`, replyTo: inboxReplyAddress(settings) });
       return html(`<div class="note"><strong>Almost there. Please check your inbox.</strong><br>We sent a confirmation link to <strong>${esc(email)}</strong>. Click it to start receiving the ${esc(NEWSLETTER_NAME)}. It can take a minute to arrive; check spam or promotions if you cannot see it.</div>`);
     }
 
