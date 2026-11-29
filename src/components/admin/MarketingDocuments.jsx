@@ -6,8 +6,10 @@ import { Download, Eye, X, FileText, Award, Handshake, Users, Mail, Megaphone } 
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
-const LOGO_ICON_URL = "https://media.base44.com/images/public/689712620d81bb990dd76bb3/698e59606_generated_image.png";
-const LOGO_FULL_URL = "https://media.base44.com/images/public/689712620d81bb990dd76bb3/6189be205_generated_image.png";
+const LOGO_ICON_URL = "/brand/logo-mark.png";
+const LOGO_REVERSE_URL = "/brand/logo-reverse.png";
+const SIGNATURE_URL = "/brand/signature.png";
+const LOGO_FULL_URL = "/brand/logo.png";
 const FOUNDER = "Majok Wutchok";
 const TITLE = "Founder & CEO | Principal Chief Editor";
 const PLATFORM = "AfriSci Nexus";
@@ -20,18 +22,10 @@ const TODAY = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "l
 const HEADER = (extra = "") => `
   <div style="background:linear-gradient(135deg,#1e3a8a 0%,#0d9488 100%);padding:28px 40px 22px;color:white;">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
-      <div style="display:flex;align-items:center;gap:16px;">
-        <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#0D9488,#0F766E 60%,#F59E0B 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(13,148,136,0.4);flex-shrink:0;overflow:hidden;">
-          <img src="${LOGO_ICON_URL}" alt="AfriSci Nexus" style="width:44px;height:44px;object-fit:contain;" />
-        </div>
-        <div>
-          <div style="display:flex;align-items:baseline;gap:4px;">
-            <span style="font-size:26px;font-weight:900;color:white;letter-spacing:-0.5px;">AfriSci</span>
-            <span style="font-size:26px;font-weight:900;color:#F59E0B;letter-spacing:-0.5px;">Nexus</span>
-          </div>
-          <div style="font-size:11px;color:#bfdbfe;margin-top:2px;letter-spacing:1px;text-transform:uppercase;">Africa's Premier Open-Access Research Platform</div>
-          <div style="font-size:11px;color:#7dd3fc;margin-top:2px;">🌍 Serving 54 African Countries | ${WEBSITE}</div>
-        </div>
+      <div>
+        <img src="${LOGO_REVERSE_URL}" alt="AfriSci Nexus, African Scientific Excellence" style="display:block;height:72px;width:auto;" />
+        <div style="font-size:11px;color:#bfdbfe;margin-top:6px;letter-spacing:1px;text-transform:uppercase;">Africa's Premier Open-Access Research Platform</div>
+        <div style="font-size:11px;color:#7dd3fc;margin-top:2px;">🌍 Serving 54 African Countries | ${WEBSITE}</div>
       </div>
       <div style="text-align:right;font-size:11px;color:#bfdbfe;">
         <div>${TODAY}</div>
@@ -49,6 +43,7 @@ const FOOTER = () => `
         <img src="${LOGO_ICON_URL}" alt="" style="width:34px;height:34px;object-fit:contain;" />
       </div>
       <div>
+        <img src="${SIGNATURE_URL}" alt="Signature" style="display:block;height:38px;width:auto;margin:0 0 4px;" />
         <p style="margin:0 0 2px;font-weight:700;color:#0f172a;">${FOUNDER}</p>
         <p style="margin:0;color:#64748b;font-size:13px;">${TITLE}</p>
         <p style="margin:2px 0 0;color:#0d9488;font-size:13px;font-weight:600;">${PLATFORM}</p>
@@ -482,6 +477,7 @@ const DOCUMENTS = [
             </div>
             <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-top:24px;border-top:1px solid #e2e8f0;">
               <div style="text-align:center;">
+                <img src="${SIGNATURE_URL}" alt="Signature" style="display:block;height:40px;width:auto;margin:0 auto 4px;" />
                 <div style="width:160px;height:1px;background:#334155;margin-bottom:8px;"></div>
                 <div style="font-weight:700;color:#0f172a;font-size:14px;">${FOUNDER}</div>
                 <div style="color:#64748b;font-size:12px;">${TITLE}</div>
@@ -533,6 +529,7 @@ const DOCUMENTS = [
             </div>
             <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-top:24px;border-top:1px solid #e2e8f0;">
               <div style="text-align:center;">
+                <img src="${SIGNATURE_URL}" alt="Signature" style="display:block;height:40px;width:auto;margin:0 auto 4px;" />
                 <div style="width:160px;height:1px;background:#334155;margin-bottom:8px;"></div>
                 <div style="font-weight:700;color:#0f172a;font-size:14px;">${FOUNDER}</div>
                 <div style="color:#64748b;font-size:12px;">${TITLE}</div>
@@ -585,6 +582,7 @@ const DOCUMENTS = [
             </div>
             <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px;padding-top:24px;border-top:1px solid #e2e8f0;">
               <div style="text-align:center;">
+                <img src="${SIGNATURE_URL}" alt="Signature" style="display:block;height:40px;width:auto;margin:0 auto 4px;" />
                 <div style="width:160px;height:1px;background:#334155;margin-bottom:8px;"></div>
                 <div style="font-weight:700;color:#0f172a;font-size:14px;">${FOUNDER}</div>
                 <div style="color:#64748b;font-size:12px;">${TITLE}</div>
