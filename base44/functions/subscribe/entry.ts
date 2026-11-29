@@ -169,33 +169,48 @@ export default async function (req) {
 
     /* ---------- sign up ---------- */
     if (req.method === "POST") {
-      const form = await req.formData().catch(() => null);
-      const email = normEmail(form?.get("email"));
-      const name = String(form?.get("name") || "").replace(/[<>\r\n]/g, "").trim().slice(0, 120);
-      const from = cleanSrc(form?.get("src") || src);
-      if (form?.get("website")) return html(`<div class="note">Thank you. Please check your inbox to confirm.</div>`); // bot honeypot
-      if (!validEmail(email)) return html(formBody({ src: from, error: "Please enter a valid email address.", email, name }), { status: 400 });
+      // Accepts the page's HTML form, or JSON from the website's newsletter widget.
+      const isJson = (req.headers.get("content-type") || "").includes("application/json");
+      let fields = {};
+      if (isJson) fields = await req.json().catch(() => ({}));
+      else { const f = await req.formData().catch(() => null); if (f) fields = Object.fromEntries(f.entries()); }
+      const email = normEmail(fields.email);
+      const name = String(fields.name || "").replace(/[<>\r\n]/g, "").trim().slice(0, 120);
+      const from = cleanSrc(fields.src || src);
+      const reply = (status, message, htmlBody, code = 200) =>
+        isJson ? new Response(JSON.stringify({ ok: code < 400, status, message }), { status: code, headers: { "content-type": "application/json", "cache-control": "no-store" } })
+               : html(htmlBody, { status: code });
+      const CHECK = "Please check your inbox and click the confirmation link to start receiving the newsletter.";
+      const checkHtml = `<div class="note"><strong>Almost there. Please check your inbox.</strong><br>If <strong>${esc(email)}</strong> is not already subscribed, we have sent it a confirmation link. Click it to start receiving the ${esc(NEWSLETTER_NAME)}. It can take a minute to arrive; check spam or promotions if you cannot see it.</div>`;
 
-      // Rate limit: at most 5 sign ups per network address per hour.
+      if (fields.website) return reply("check_inbox", CHECK, checkHtml); // bot honeypot
+      if (!validEmail(email)) return reply("invalid", "Please enter a valid email address.", formBody({ src: from, error: "Please enter a valid email address.", email, name }), 400);
+
+      // Rate limits: 5 sign ups per network per hour, and 3 confirmation emails per address per day,
+      // so the form cannot be used to flood someone's inbox.
       const ip = await ipHash(req);
-      const since = new Date(Date.now() - 3600_000).toISOString();
-      const recent = await find(db.ReaderThrottle, { manuscript_id: "newsletter_subscribe", ip_hash: ip, created_date: { $gte: since } }, { limit: 6, fields: ["id"] });
-      if (recent.length >= 5) return html(formBody({ src: from, error: "Too many sign ups from your network. Please try again in an hour.", email, name }), { status: 429 });
+      const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+      const dayAgo = new Date(Date.now() - 86400_000).toISOString();
+      const recent = await find(db.ReaderThrottle, { manuscript_id: "newsletter_subscribe", ip_hash: ip, created_date: { $gte: hourAgo } }, { limit: 6, fields: ["id"] });
+      if (recent.length >= 5) return reply("rate_limited", "Too many sign ups from your network. Please try again in an hour.", formBody({ src: from, error: "Too many sign ups from your network. Please try again in an hour.", email, name }), 429);
       await db.ReaderThrottle.create({ manuscript_id: "newsletter_subscribe", ip_hash: ip }).catch(() => {});
+      const addrKey = (await sign(`addr|${email}`)).slice(0, 24);
+      const perAddr = await find(db.ReaderThrottle, { manuscript_id: "newsletter_confirm_mail", ip_hash: addrKey, created_date: { $gte: dayAgo } }, { limit: 4, fields: ["id"] });
+      if (perAddr.length >= 3) return reply("check_inbox", CHECK, checkHtml); // already sent enough; same answer, nothing sent
 
+      // Same answer whether or not the address is already subscribed, so the form never reveals who subscribes.
       const active = await find(db.NewsletterSubscriber, { email, is_active: true, is_confirmed: true }, { limit: 1, fields: ["id"] });
       const suppressed = await find(db.NewsletterSuppression, { email }, { limit: 1, fields: ["id"] });
-      if (active.length && !suppressed.length) {
-        return html(`<div class="note"><strong>You are already subscribed.</strong><br>${esc(email)} receives the ${esc(NEWSLETTER_NAME)} every week. Check your spam folder if it has not been arriving.</div>`);
-      }
+      if (active.length && !suppressed.length) return reply("check_inbox", CHECK, checkHtml);
 
+      await db.ReaderThrottle.create({ manuscript_id: "newsletter_confirm_mail", ip_hash: addrKey }).catch(() => {});
       const s = await sign(`confirm|${email}|${from}|${name}`);
       const link = `${SELF}?c=${b64u(email)}&f=${encodeURIComponent(from)}&nm=${encodeURIComponent(name)}&s=${s}`;
       const { settings } = await loadSettings(createClientFromRequest(req));
       const msg = confirmEmail(link, name);
       await sendBatch([{ to: email, subject: `Confirm your ${NEWSLETTER_NAME} subscription`, html: msg.html, text: msg.text }],
         { from: `${NEWSLETTER_NAME} <${settings.from_email}>`, replyTo: inboxReplyAddress(settings) });
-      return html(`<div class="note"><strong>Almost there. Please check your inbox.</strong><br>We sent a confirmation link to <strong>${esc(email)}</strong>. Click it to start receiving the ${esc(NEWSLETTER_NAME)}. It can take a minute to arrive; check spam or promotions if you cannot see it.</div>`);
+      return reply("check_inbox", CHECK, checkHtml);
     }
 
     /* ---------- landing page ---------- */
