@@ -27,7 +27,7 @@ async function sign(msg) {
 const b64u = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => { try { return decodeURIComponent(escape(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")))); } catch { return ""; } };
 
-function html(body, { status = 200, canonical = SELF } = {}) {
+function html(body, { status = 200, canonical = SELF, cache = false } = {}) {
   const F = BRAND.font;
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(TITLE)}</title>
@@ -76,7 +76,7 @@ a{color:${BRAND.brand}}
 </style></head><body><div class="card">
 <div class="hero"><div class="logo">✦&nbsp;AfriSci<span>Nexus</span></div><div class="kicker">${esc(NEWSLETTER_NAME)} · Weekly Discovery Newsletter</div>
 <h1>Africa's research, in your inbox weekly.</h1><p class="lead">Join researchers, students and institutions across the continent who start their week with AfriSci.</p></div>
-<div class="bar"></div><div class="body">${body}</div></div></body></html>`, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+<div class="bar"></div><div class="body">${body}</div></div></body></html>`, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache ? "public, max-age=300" : "no-store" } });
 }
 
 function formBody({ src, error = "", email = "", name = "" }) {
@@ -199,7 +199,7 @@ export default async function (req) {
     }
 
     /* ---------- landing page ---------- */
-    return html(formBody({ src }));
+    return html(formBody({ src }), { cache: true });
   } catch (err) {
     console.error("subscribe", err?.message || err);
     return html(`<div class="note err">Something went wrong on our side. Please try again in a moment.</div>${formBody({ src })}`, { status: 500 });
