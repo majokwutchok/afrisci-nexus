@@ -167,6 +167,7 @@ function IssuesStudio() {
   const [confirmSend, setConfirmSend] = useState(false); // false | "preview" | "send"
   const [pvDevice, setPvDevice] = useState("desktop");
   const [testedOk, setTestedOk] = useState(false);
+  const [testTrack, setTestTrack] = useState(null); // null | { checking, events }
   const [reviewed, setReviewed] = useState(false);
   const [progress, setProgress] = useState(null);
   const [me, setMe] = useState(null);
@@ -322,9 +323,16 @@ function IssuesStudio() {
   };
   const sendTest = async () => {
     setTesting(true);
-    try { const r = await call("test_send", { issue: editing, to: testTo }); flash("ok", `Test sent to ${r.to}`); setTestedOk(true); }
+    try { const r = await call("test_send", { issue: editing, to: testTo }); flash("ok", `Test sent to ${r.to}`); setTestedOk(true); setTestTrack({ checking: false, events: null, since: Date.now() }); }
     catch (e) { flash("error", errMsg(e, "Test send failed")); }
     setTesting(false);
+  };
+  const checkTestOpen = async () => {
+    setTestTrack((t) => ({ ...(t || {}), checking: true }));
+    try {
+      const r = await call("test_status", { newsletter_id: editing.id });
+      setTestTrack((t) => ({ ...(t || {}), checking: false, events: r.events || [] }));
+    } catch (e) { flash("error", errMsg(e)); setTestTrack((t) => ({ ...(t || {}), checking: false })); }
   };
   const runSend = async (resume = false) => {
     setConfirmSend(false);
@@ -615,6 +623,19 @@ function IssuesStudio() {
               <Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@afriscinexus.com" />
               <Button type="button" variant="outline" onClick={sendTest} disabled={testing}>{testing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send test"}</Button>
             </div>
+            {editing.id && (
+              <div className="mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span><strong>Tracking check:</strong> open the test email (allow images if asked), then press Check.</span>
+                  <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={checkTestOpen} disabled={testTrack?.checking}>{testTrack?.checking ? <Loader2 className="w-3 h-3 animate-spin" /> : "Check"}</Button>
+                </div>
+                {testTrack?.events && (testTrack.events.length ? (
+                  <div className="text-emerald-700">
+                    {testTrack.events.filter((e) => e.type === "open").length} test opens and {testTrack.events.filter((e) => e.type === "click").length} test clicks recorded, latest {new Date(testTrack.events[0].created_date).toLocaleString()} ({testTrack.events[0].device}). Tracking works. Test activity is not counted in Analytics.
+                  </div>
+                ) : <div className="text-amber-700">No test opens yet. If you have opened it, your mail app may be blocking images: choose "show images" or click any link in the email.</div>)}
+              </div>
+            )}
           </Section>
         </fieldset>
 

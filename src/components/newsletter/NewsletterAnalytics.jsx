@@ -206,6 +206,11 @@ export default function NewsletterAnalytics() {
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(null);
   const [toast, setToast] = useState(null);
+  const [selftest, setSelftest] = useState(null);
+  const runSelftest = async () => {
+    setSelftest({ running: true });
+    try { setSelftest(await call("track_selftest")); } catch (e) { setSelftest({ ok: false, error: e.message }); }
+  };
   const flash = (kind, text) => { setToast({ kind, text }); setTimeout(() => setToast(null), 5000); };
   const load = useCallback(async () => {
     setData(null);
@@ -232,8 +237,16 @@ export default function NewsletterAnalytics() {
           <div className="text-white text-xl font-bold flex items-center gap-2"><BarChart3 className="w-5 h-5 text-amber-500" />Newsletter insight</div>
           <div className="text-xs text-blue-200 mt-1">Who received, read and clicked each issue of the AfriSci Newsletter</div>
         </div>
-        <Button variant="secondary" size="sm" onClick={load}><RefreshCw className="w-4 h-4 mr-1" />Refresh</Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={runSelftest} disabled={selftest?.running}>{selftest?.running ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <MailOpen className="w-4 h-4 mr-1" />}Check tracking</Button>
+          <Button variant="secondary" size="sm" onClick={load}><RefreshCw className="w-4 h-4 mr-1" />Refresh</Button>
+        </div>
       </div>
+      {selftest && !selftest.running && (
+        <div className={`text-sm rounded-lg px-3 py-2 border ${selftest.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-700"}`}>
+          {selftest.ok ? `Tracking is working: the open pixel loaded from ${selftest.pixel_host} and an open was recorded in ${selftest.ms} ms.` : `Tracking check failed${selftest.error ? `: ${selftest.error}` : `: pixel ${selftest.pixel_served ? "loaded" : `did not load (status ${selftest.status})`}, open ${selftest.event_recorded ? "recorded" : "not recorded"}`}.`}
+        </div>
+      )}
       {!data ? <div className="p-10 text-sm text-slate-400 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Loading…</div> : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -261,7 +274,7 @@ export default function NewsletterAnalytics() {
               </table>
             )}
           </div>
-          <p className="text-xs text-slate-500">Tracking started with this update, so issues sent before it show deliveries but no reads.</p>
+          <p className="text-xs text-slate-500">Read tracking started on 28 November 2026 at 17:15 UTC. Issue 1 went out before that, so its emails carry no tracking image and will always show deliveries but no reads.</p>
           <Caveat />
         </>
       )}
