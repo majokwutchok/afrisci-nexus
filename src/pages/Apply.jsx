@@ -342,8 +342,8 @@ export default function Apply() {
   const pendingApp = myApps.find((a) => a.status === "pending" || a.status === "under_review");
   const access = status?.access || {};
   const alreadyHas = (role === "reviewer" && (access.reviewer_active || access.reviewer_paused))
-    || (role === "author" && access.author_approved)
-    || (role === "editor" && access.editor_journal_ids?.length > 0 && !pendingApp && false);
+    || (role === "author" && access.author_approved);
+  // Editors may apply again to join further journals, so there is no "already approved" stop for them.
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
