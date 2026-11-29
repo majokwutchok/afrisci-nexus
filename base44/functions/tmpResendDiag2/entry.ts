@@ -19,6 +19,14 @@ export default async function (req) {
     return { status: r.status, body };
   };
   const out = { center: [], recent: null, received: null };
+  if (url.searchParams.get("send") === "1") {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: "AfriSci Nexus <editorial@afriscinexus.com>", to: ["editorial@afriscinexus.com"], subject: "Forwarding check (safe to delete)", text: "Automated check that mail to editorial@afriscinexus.com is forwarded into the Email Centre." }),
+    });
+    return new Response(JSON.stringify({ sent: r.status, body: await r.json().catch(() => null) }), { headers: { "content-type": "application/json" } });
+  }
   for (const id of IDS) {
     const r = await get(`/emails/${id}`);
     out.center.push({ id: id.slice(0, 8), status: r.status, to: r.body?.to, last_event: r.body?.last_event, reply_to: r.body?.reply_to, subject: String(r.body?.subject || "").slice(0, 50) });
