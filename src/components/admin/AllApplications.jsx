@@ -291,6 +291,63 @@ export default function AllApplications() {
         </CardContent>
       </Card>
 
+      {notice && (
+        <div className={`fixed bottom-6 right-6 z-50 max-w-md rounded-lg px-4 py-3 text-sm text-white shadow-lg ${notice.kind === 'warn' ? 'bg-amber-600' : 'bg-emerald-600'}`}>
+          {notice.text}
+          <button className="ml-3 underline" onClick={() => setNotice(null)}>Close</button>
+        </div>
+      )}
+
+      <Dialog open={!!decision} onOpenChange={(o) => !o && setDecision(null)}>
+        <DialogContent className="max-w-lg">
+          {decision && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{decision.decision === 'approved' ? 'Approve' : 'Decline'} {decision.app.full_name}</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 text-sm">
+                <p className="text-slate-600">
+                  {decision.decision === 'approved'
+                    ? decision.app.role === 'editor'
+                      ? 'Choose the journal(s) this editor will manage. They get the editor dashboard for these journals straight away.'
+                      : decision.app.role === 'reviewer'
+                        ? 'They become an active reviewer straight away and can be invited to review.'
+                        : 'Their author account is approved straight away.'
+                    : 'They will be told the application was not approved. A short reason is optional but kind.'}
+                </p>
+                {decision.decision === 'approved' && decision.app.role === 'editor' && (
+                  <div className="grid sm:grid-cols-2 gap-2 max-h-64 overflow-auto">
+                    {journals.map(j => {
+                      const on = decision.journal_ids.includes(j.id);
+                      return (
+                        <label key={j.id} className={`flex items-center gap-2 rounded-lg border px-3 py-2 cursor-pointer ${on ? 'border-amber-400 bg-amber-50' : 'border-slate-200'}`}>
+                          <input type="checkbox" checked={on} onChange={(e) => setDecision(x => ({ ...x, error: '', journal_ids: e.target.checked ? [...x.journal_ids, j.id] : x.journal_ids.filter(id => id !== j.id) }))} />
+                          <span className="truncate">{j.title.replace(/^AfriSci Journal of /, '')}</span>
+                          {decision.app.journal_ids?.includes(j.id) && <span className="ml-auto text-[10px] text-amber-700">requested</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+                {decision.decision === 'rejected' && (
+                  <textarea rows={3} className="w-full rounded-md border border-slate-300 px-3 py-2" placeholder="Optional reason, included in the email"
+                    value={decision.reason} onChange={(e) => setDecision(x => ({ ...x, reason: e.target.value }))} />
+                )}
+                <p className="text-xs text-slate-500">A branded email is sent from the Email Centre and appears in its Sent folder.</p>
+                {decision.error && <p className="text-sm text-red-600">{decision.error}</p>}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setDecision(null)}>Cancel</Button>
+                <Button onClick={confirmDecision} disabled={processingId === decision.app.id}
+                  className={decision.decision === 'approved' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-red-600 hover:bg-red-700 text-white'}>
+                  {processingId === decision.app.id ? <Loader2 className="w-4 h-4 animate-spin" /> : decision.decision === 'approved' ? 'Approve and grant access' : 'Decline'}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {editingApp && (
         <EditProfileDialog
           app={editingApp}
