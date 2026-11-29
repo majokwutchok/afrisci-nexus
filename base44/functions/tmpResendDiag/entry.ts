@@ -22,6 +22,14 @@ export default async function (req) {
     });
     out.sent = { status: r.status, body: await r.json().catch(() => null) };
   }
+  if (url.searchParams.get("events") === "1") {
+    const r = await fetch("https://api.resend.com/webhooks/9f34d169-6588-4583-8c27-bc38a93decf8", {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ endpoint: "https://afriscinexus.com/functions/emailInbound", events: ["email.received", "email.delivered", "email.delivery_delayed", "email.bounced", "email.complained", "email.failed", "email.opened", "email.clicked"], status: "enabled" }),
+    });
+    out.patched = { status: r.status, body: await r.json().catch(() => null) };
+  }
   const wh = await get("/webhooks");
   out.webhooks = { status: wh.status, error: wh.body?.message, items: (wh.body?.data || []).map((w) => ({ id: w.id, endpoint: w.endpoint, events: w.events, status: w.status, created_at: w.created_at })) };
   const dom = await get("/domains");
