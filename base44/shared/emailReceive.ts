@@ -36,13 +36,19 @@ export async function handleReceived(base44: any, db: any, data: any) {
   const text = full.text || htmlToText(html);
   const now = new Date().toISOString();
 
+  // Sender authentication. Headers and subjects can be forged, so only an authenticated sender
+  // (DMARC pass, or SPF and DKIM both pass) may be filed into an existing conversation that way.
+  const auth = full.authentication || {};
+  const verdict = (k) => String(auth[k] || "").toLowerCase();
+  const authenticated = verdict("dmarc") === "pass" || (!verdict("dmarc") && verdict("spf") === "pass" && verdict("dkim") === "pass");
+
   // ---- find the conversation
   let thread: any = null;
   const tokenThreadId = await findThreadIdInAddresses([...toList, ...ccList, ...receivedFor], settings, await threadSecret());
   if (tokenThreadId) {
     try { thread = await db.EmailThread.get(tokenThreadId); } catch (_) { thread = null; }
   }
-  if (!thread) {
+  if (!thread && authenticated) {
     const ids = [inReplyTo, ...references.split(/\s+/)].map((s) => s.trim()).filter(Boolean);
     for (const id of ids) {
       const [parent] = await filterAll(db.EmailMessage, { message_id_header: id }, "-created_date", 1);
@@ -52,7 +58,7 @@ export async function handleReceived(base44: any, db: any, data: any) {
       }
     }
   }
-  if (!thread) {
+  if (!thread && authenticated) {
     const norm = normalizeSubject(subject);
     if (norm) {
       const candidates = await filterAll(db.EmailThread, { normalized_subject: norm }, "-last_message_at", 20);
@@ -75,7 +81,6 @@ export async function handleReceived(base44: any, db: any, data: any) {
     });
   }
 
-  const auth = full.authentication || {};
   const record = await db.EmailMessage.create({
     thread_id: thread.id,
     direction: "inbound",
@@ -103,7 +108,7 @@ export async function handleReceived(base44: any, db: any, data: any) {
     is_read: false,
     received_at: full.created_at || data.created_at || now,
     related_manuscript_id: thread.related_manuscript_id || "",
-    spam_verdict: ["spf", "dkim", "dmarc"].filter((k) => auth[k]).map((k) => `${k.toUpperCase()}:${auth[k]}`).join(" "),
+    spam_verdict: (["spf", "dkim", "dmarc"].filter((k) => auth[k]).map((k) => `${k.toUpperCase()}:${auth[k]}`).join(" ") || "UNVERIFIED") + (authenticated ? "" : " SENDER-NOT-VERIFIED"),
   });
 
   const participants = new Set([...(thread.participants || []), from.email]);
