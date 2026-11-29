@@ -35,6 +35,15 @@ side = max(mark.size) + 24
 sq = Image.new("RGBA", (side, side), (0, 0, 0, 0)); sq.paste(mark, ((side - mark.width) // 2, (side - mark.height) // 2), mark)
 sq.resize((512, 512), Image.LANCZOS).save(B + "logo-mark.png", optimize=True)
 
+sqr = Image.new("RGBA", (side, side), (0, 0, 0, 0)); sqr.paste(mark_rev, ((side - mark_rev.width) // 2, (side - mark_rev.height) // 2), mark_rev)
+sqr.resize((512, 512), Image.LANCZOS).save(B + "logo-mark-reverse.png", optimize=True)
+# Favicons and app icon: the mark on white, square.
+for size, name in [(192, "favicon-192.png"), (180, "apple-touch-icon.png"), (48, "favicon-48.png")]:
+    ic = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+    k = sq.resize((size, size), Image.LANCZOS)
+    ic.alpha_composite(k)
+    ic.convert("RGB").save(B + name, optimize=True)
+
 def gradient(w, h, c1, c2):
     g = Image.new("RGB", (w, h)); d = ImageDraw.Draw(g)
     for i in range(w):
