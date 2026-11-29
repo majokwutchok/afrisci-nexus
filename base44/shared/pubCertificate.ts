@@ -10,9 +10,9 @@ export const CERT_TEMPLATES = ["published", "publication_certificate"];
 export const certificatePdfUrl = (code) => `${SITE}/functions/publicationCertificate?code=${encodeURIComponent(code)}`;
 export const verifyUrl = (code) => `${SITE}/VerifyCertificate?code=${encodeURIComponent(code)}`;
 
-const NAVY = rgb(0.118, 0.227, 0.541);
-const BRAND = rgb(0.118, 0.251, 0.686);
-const GOLD = rgb(0.961, 0.620, 0.043);
+const NAVY = rgb(0.063, 0.227, 0.239);   // logo teal, dark
+const BRAND = rgb(0.114, 0.373, 0.384);  // logo teal
+const GOLD = rgb(0.765, 0.596, 0.235);   // logo gold
 const GOLD_DARK = rgb(0.706, 0.443, 0.031);
 const INK = rgb(0.059, 0.090, 0.165);
 const MUTED = rgb(0.392, 0.455, 0.545);
@@ -63,8 +63,25 @@ function star(page, cx, svgY, r, color) {
   page.drawSvgPath(`M ${pts.map(([x, y]) => `${x} ${y}`).join(" L ")} Z`, { x: 0, y: page.getHeight(), color, borderWidth: 0 });
 }
 
+// The brand logo and the Chief Editor's signature, served from the site's /brand folder.
+let brandCache = null;
+export async function brandImages() {
+  if (brandCache) return brandCache;
+  const get = async (path) => {
+    try {
+      const r = await fetch(`${SITE}/brand/${path}`, { signal: AbortSignal.timeout(6000) });
+      return r.ok && (r.headers.get("content-type") || "").includes("png") ? new Uint8Array(await r.arrayBuffer()) : null;
+    } catch { return null; }
+  };
+  const [logo, signature] = await Promise.all([get("logo.png"), get("signature.png")]);
+  const result = { logo, signature };
+  if (logo && signature) brandCache = result; // only keep a complete set
+  return result;
+}
+
 /** c: certificate record plus display fields. Returns PDF bytes. */
 export async function renderPublicationCertificate(c, settings = {}) {
+  const brand = await brandImages();
   const doc = await PDFDocument.create();
   doc.setTitle(`Certificate of Publication ${c.certificate_code}`);
   doc.setAuthor("AfriSci Nexus");
@@ -94,13 +111,24 @@ export async function renderPublicationCertificate(c, settings = {}) {
   page.drawRectangle({ x: 36, y: 36, width: W - 72, height: H - 72, borderColor: GOLD, borderWidth: 0.5 });
   for (const [x, svgY] of [[48, 48], [W - 48, 48], [48, H - 48], [W - 48, H - 48]]) star(page, x, svgY, 9, GOLD);
 
-  // Wordmark
-  const wmSize = 24, w1 = sansBold.widthOfTextAtSize("AfriSci", wmSize), w2 = sansBold.widthOfTextAtSize("Nexus", wmSize);
-  const x0 = (W - (30 + w1 + w2)) / 2;
-  star(page, x0 + 11, H - 520, 12, GOLD);
-  page.drawText("AfriSci", { x: x0 + 30, y: 512, font: sansBold, size: wmSize, color: NAVY });
-  page.drawText("Nexus", { x: x0 + 30 + w1, y: 512, font: sansBold, size: wmSize, color: GOLD_DARK });
-  center("AFRICAN SCIENTIFIC EXCELLENCE", 496, sans, 8, MUTED, 2.2);
+  // Logo, or the text wordmark if the image cannot be loaded
+  let logoDrawn = false;
+  if (brand.logo) {
+    try {
+      const img = await doc.embedPng(brand.logo);
+      const h = 62, w = (img.width * h) / img.height;
+      page.drawImage(img, { x: (W - w) / 2, y: 486, width: w, height: h });
+      logoDrawn = true;
+    } catch (e) { console.error("certificate logo", e?.message || e); }
+  }
+  if (!logoDrawn) {
+    const wmSize = 24, w1 = sansBold.widthOfTextAtSize("AfriSci", wmSize), w2 = sansBold.widthOfTextAtSize("Nexus", wmSize);
+    const x0 = (W - (30 + w1 + w2)) / 2;
+    star(page, x0 + 11, H - 520, 12, GOLD);
+    page.drawText("AfriSci", { x: x0 + 30, y: 512, font: sansBold, size: wmSize, color: NAVY });
+    page.drawText("Nexus", { x: x0 + 30 + w1, y: 512, font: sansBold, size: wmSize, color: GOLD_DARK });
+    center("AFRICAN SCIENTIFIC EXCELLENCE", 496, sans, 8, MUTED, 2.2);
+  }
 
   // Heading
   center("CERTIFICATE OF PUBLICATION", 448, serifBold, 30, NAVY, 2.5);
@@ -129,7 +157,16 @@ export async function renderPublicationCertificate(c, settings = {}) {
   const editorTitle = settings.default_editor_title || "Chief Editor";
   const signature = editorName.replace(/^(Dr\.?|Prof\.?|Professor)\s+/i, "").replace(/,.*$/, "");
   const sx = 110, sy = 118;
-  page.drawText(safe(serifItalic, signature), { x: sx + 8, y: sy + 10, font: serifItalic, size: 20, color: NAVY });
+  let signed = false;
+  if (brand.signature) {
+    try {
+      const sig = await doc.embedPng(brand.signature);
+      const w = 150, h = (sig.height * w) / sig.width;
+      page.drawImage(sig, { x: sx + 6, y: sy + 2, width: w, height: h });
+      signed = true;
+    } catch (e) { console.error("certificate signature", e?.message || e); }
+  }
+  if (!signed) page.drawText(safe(serifItalic, signature), { x: sx + 8, y: sy + 10, font: serifItalic, size: 20, color: NAVY });
   page.drawLine({ start: { x: sx, y: sy }, end: { x: sx + 190, y: sy }, thickness: 0.8, color: INK });
   page.drawText(safe(sansBold, editorName), { x: sx, y: sy - 14, font: sansBold, size: 9.5, color: INK });
   page.drawText(safe(sans, `${editorTitle}, AfriSci Nexus`), { x: sx, y: sy - 26, font: sans, size: 8.5, color: MUTED });
