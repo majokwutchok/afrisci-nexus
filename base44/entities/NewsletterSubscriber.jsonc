@@ -57,7 +57,12 @@
     "email"
   ],
   "rls": {
-    "create": null,
+    "create": {
+      "$or": [
+        { "user_condition": { "role": "admin" } },
+        { "user_condition": { "role": "editor" } }
+      ]
+    },
     "read": {
       "$or": [
         {

@@ -25,38 +25,22 @@ export default function NewsletterSignup() {
     setError(null);
 
     try {
-      // Check if already subscribed
-      const existing = await base44.entities.NewsletterSubscriber.filter({
-        email
+      // Goes through the subscribe function: it emails a confirmation link (double opt in),
+      // rate limits sign ups and never reveals whether an address is already subscribed.
+      const res = await fetch('/functions/subscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), name: name.trim(), src: 'sidebar' }),
       });
-
-      if (existing && existing.length > 0) {
-        setError('Email already subscribed');
-        setLoading(false);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.message || 'Failed to subscribe. Please try again.');
         return;
       }
-
-      // Create subscriber
-      const confirmationToken = Math.random().toString(36).substring(2, 15);
-      
-      await base44.entities.NewsletterSubscriber.create({
-        email,
-        name: name || email.split('@')[0],
-        confirmation_token: confirmationToken,
-        source: 'sidebar'
-      });
-
-      // Auto-confirm the subscription (email confirmation unavailable)
-      const newSubs = await base44.entities.NewsletterSubscriber.filter({ email });
-      const newSub = newSubs.find(s => s.confirmation_token === confirmationToken) || newSubs[0];
-      if (newSub?.id) {
-        await base44.entities.NewsletterSubscriber.update(newSub.id, { is_confirmed: true }).catch(() => {});
-      }
-
       setSubmitted(true);
       setEmail('');
       setName('');
-      toast.success('Check your email for confirmation!');
+      toast.success('Check your email to confirm your subscription');
     } catch (err) {
       console.error('Subscription error:', err);
       setError('Failed to subscribe. Please try again.');
@@ -76,7 +60,7 @@ export default function NewsletterSignup() {
             </div>
             <h3 className="font-semibold text-slate-900">Welcome!</h3>
             <p className="text-sm text-slate-600">
-              Check your inbox for a confirmation email. You'll start receiving curated research updates twice weekly.
+              Check your inbox and click the confirmation link. You'll then receive the AfriSci Newsletter every week.
             </p>
             <Button
               size="sm"
@@ -103,7 +87,7 @@ export default function NewsletterSignup() {
               <h3 className="font-bold text-slate-900">Research Newsletter</h3>
             </div>
             <p className="text-xs text-slate-600">
-              Receive curated African research updates twice weekly—no spam, unsubscribe anytime.
+              Receive curated African research every week. No spam, unsubscribe any time.
             </p>
           </div>
 
