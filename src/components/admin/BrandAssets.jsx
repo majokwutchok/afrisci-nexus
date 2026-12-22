@@ -48,6 +48,7 @@ const GROUPS = [
     icon: PenLine,
     items: [
       { label: "Chief Editor signature", file: "signature.png", note: "Transparent background. Used automatically on certificates, letters and email sign offs.", bg: "bg-white", fit: "h-20" },
+      { label: "Administration seal", file: "admin-seal.png", note: "Official seal for AfriSci Nexus Administration. Used on APC invoices, receipts and general office emails.", bg: "bg-white", fit: "h-28" },
     ],
   },
 ];
