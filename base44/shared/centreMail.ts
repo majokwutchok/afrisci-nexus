@@ -4,6 +4,7 @@
 import {
   DEFAULT_SETTINGS,
   composeEmail,
+  defaultSignerFor,
   formatAddress,
   normalizeSubject,
   threadReplyAddress,
@@ -26,16 +27,19 @@ export async function loadTemplate(db, key) {
  * to: { email, name }  Either templateKey or subject + bodyHtml.
  * Never throws for a provider failure: the message is logged as failed instead.
  */
-export async function sendLogged(db, settings, { to, templateKey = "", subject = "", bodyHtml = "", headerLabel = "", variables = {}, sentBy = "system", relatedManuscriptId = "" }) {
+export async function sendLogged(db, settings, { to, templateKey = "", subject = "", bodyHtml = "", headerLabel = "", variables = {}, sentBy = "system", relatedManuscriptId = "", signer = "" }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   let tpl = null;
   if (templateKey) tpl = await loadTemplate(db, templateKey);
+  const who = signer === "admin" || signer === "editor" ? signer : defaultSignerFor(templateKey, tpl);
+  const fromName = who === "admin" ? (s.admin_from_name || DEFAULT_SETTINGS.admin_from_name) : s.from_name;
   const composed = composeEmail({
     subject: tpl ? tpl.subject : subject,
     bodyHtml: tpl ? tpl.body_html : bodyHtml,
     headerLabel: tpl ? tpl.header_label || headerLabel : headerLabel,
     variables: { recipient_name: to.name || "Colleague", ...variables },
     settings: s,
+    signer: who,
   });
   const now = new Date().toISOString();
   const thread = await db.EmailThread.create({
@@ -60,7 +64,7 @@ export async function sendLogged(db, settings, { to, templateKey = "", subject =
     direction: "outbound",
     status: "sending",
     from_email: s.from_email,
-    from_name: s.from_name,
+    from_name: fromName,
     to: [formatAddress(to)],
     reply_to: replyTo,
     subject: composed.subject,
@@ -77,7 +81,7 @@ export async function sendLogged(db, settings, { to, templateKey = "", subject =
   let result = null, error = null;
   try {
     result = await sendViaProvider({
-      from: { name: s.from_name, email: s.from_email },
+      from: { name: fromName, email: s.from_email },
       to: [to], cc: [], bcc: [],
       replyTo,
       subject: composed.subject,

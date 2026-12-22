@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   signature_html:
     '<p>Kind regards,</p><p><img src="https://afriscinexus.com/brand/signature.png" alt="Signature of Dr. Majok Wutchok" width="150" style="display:block;width:150px;max-width:150px;height:auto;border:0;margin:6px 0 2px;"><strong>{{editor_name}}</strong><br>{{editor_title}}<br>AfriSci Nexus Editorial Office</p>',
   // Second signer for billing and general office emails (APC invoices, receipts, account help).
+  admin_from_name: "AfriSci Nexus Administration",
   admin_signature_html:
     '<p>Kind regards,</p><p><img src="https://afriscinexus.com/brand/admin-seal.png" alt="AfriSci Nexus Administration seal" width="84" style="display:block;width:84px;max-width:84px;height:auto;border:0;margin:6px 0 4px;"><strong>AfriSci Nexus Administration</strong><br>Finance and Publishing Office<br>AfriSci Nexus, afriscinexus.com</p>',
   footer_address: "Head Office: Perth, Western Australia, Australia",

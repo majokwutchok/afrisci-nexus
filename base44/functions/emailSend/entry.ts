@@ -16,6 +16,7 @@ import {
   htmlToText,
   brandedLayout,
   composeEmail,
+  defaultSignerFor,
   withAutoVariables,
   isValidEmail,
   parseAddress,
@@ -96,6 +97,9 @@ Deno.serve(async (req) => {
         console.error("certificate", e?.message || e);
       }
     }
+    // Signer: the Chief Editor or the AfriSci Nexus Administration office (billing, general office mail).
+    const signer = p.signature === "admin" || p.signature === "editor" ? p.signature : defaultSignerFor(p.template_key || "");
+    const fromName = signer === "admin" ? (settings.admin_from_name || DEFAULT_SETTINGS.admin_from_name) : settings.from_name;
     const composed = composeEmail({
       subject: p.subject,
       bodyHtml: p.body_html,
@@ -103,6 +107,7 @@ Deno.serve(async (req) => {
       settings,
       headerLabel: p.header_label || "",
       includeSignature: p.include_signature !== false,
+      signer,
     });
     if (composed.missing.length && !p.allow_missing_variables) {
       throw new HttpError(422, `Fill in: ${composed.missing.join(", ")}`, { missing: composed.missing });
@@ -168,7 +173,7 @@ Deno.serve(async (req) => {
       direction: "outbound",
       status: "sending",
       from_email: settings.from_email,
-      from_name: settings.from_name,
+      from_name: fromName,
       to: to.map(formatAddress),
       cc: cc.map(formatAddress),
       bcc: bcc.map(formatAddress),
@@ -198,7 +203,7 @@ Deno.serve(async (req) => {
     let sendError = null;
     try {
       result = await sendViaProvider({
-        from: { name: settings.from_name, email: settings.from_email },
+        from: { name: fromName, email: settings.from_email },
         to, cc, bcc,
         replyTo,
         subject: composed.subject,
