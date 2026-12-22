@@ -32,7 +32,7 @@ def arc_text(text, radius, start_deg, fnt, col, bottom=False):
         mid = ang + (w / 2 / radius) * (1 if not bottom else -1)
         x = c + radius * math.cos(mid); y = c + radius * math.sin(mid)
         tile = Image.new("RGBA", (int(w) + 40 * S, 80 * S), (0, 0, 0, 0))
-        ImageDraw.Draw(tile).text((20 * S, 40 * S), ch, font=fnt, fill=col, anchor="mm")
+        ImageDraw.Draw(tile).text((tile.width / 2, tile.height / 2), ch, font=fnt, fill=col, anchor="mm")
         rot = -math.degrees(mid) - 90 if not bottom else -math.degrees(mid) + 90
         tile = tile.rotate(rot, resample=Image.BICUBIC, expand=True)
         img.alpha_composite(tile, (int(x - tile.width / 2), int(y - tile.height / 2)))
