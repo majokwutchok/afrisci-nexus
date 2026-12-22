@@ -51,6 +51,14 @@
     "signature_html": {
       "type": "string"
     },
+    "admin_from_name": {
+      "type": "string",
+      "description": "From name used when an email is signed by AfriSci Nexus Administration"
+    },
+    "admin_signature_html": {
+      "type": "string",
+      "description": "Signature for billing and general office emails (AfriSci Nexus Administration)"
+    },
     "footer_address": {
       "type": "string"
     },

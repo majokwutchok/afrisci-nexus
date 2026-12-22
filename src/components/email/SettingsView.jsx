@@ -6,7 +6,7 @@ import RichTextEditor from "./RichTextEditor";
 import { Button, Field, inputClass } from "./ui";
 import { create, update, invoke, ENTITY } from "./api";
 
-const FIELDS = ["from_name", "from_email", "inbound_domain", "reply_local_part", "fallback_reply_to", "bcc_archive", "brand_color", "accent_color", "logo_url", "website_url", "default_editor_name", "default_editor_title", "signature_html", "footer_address", "staff_roles"];
+const FIELDS = ["from_name", "from_email", "inbound_domain", "reply_local_part", "fallback_reply_to", "bcc_archive", "brand_color", "accent_color", "logo_url", "website_url", "default_editor_name", "default_editor_title", "signature_html", "admin_from_name", "admin_signature_html", "footer_address", "staff_roles"];
 
 export default function SettingsView({ record, user, onSaved, onToast }) {
   const [form, setForm] = useState(() => ({ ...DEFAULT_SETTINGS, ...(record || {}) }));
@@ -82,8 +82,22 @@ export default function SettingsView({ record, user, onSaved, onToast }) {
           <Field label="Roles allowed to send" hint="Comma-separated user roles, e.g. admin,editor"><input className={inputClass} value={form.staff_roles} onChange={set("staff_roles")} /></Field>
         </div>
         <div>
-          <span className="mb-1 block text-xs font-medium text-slate-600">Signature (added to every email)</span>
-          <RichTextEditor value={form.signature_html} onChange={set("signature_html")} minHeight={110} />
+          <h2 className="text-base font-semibold text-slate-900">Signatures</h2>
+          <p className="text-sm text-slate-500">Each email is signed by one of two signers. You can switch signer in the composer before sending. APC invoices, payment and waiver letters, account help and general messages start with the administration signature; editorial letters start with the Chief Editor.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div>
+            <span className="mb-1 block text-xs font-medium text-slate-600">Dr Majok Wutchok, Chief Editor (editorial letters)</span>
+            <RichTextEditor value={form.signature_html} onChange={set("signature_html")} minHeight={110} />
+          </div>
+          <div>
+            <span className="mb-1 block text-xs font-medium text-slate-600">AfriSci Nexus Administration (APC billing and general office)</span>
+            <RichTextEditor value={form.admin_signature_html} onChange={set("admin_signature_html")} minHeight={110} />
+            <Field label="From name for administration emails"><input className={inputClass} value={form.admin_from_name} onChange={set("admin_from_name")} /></Field>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setForm((f) => ({ ...f, signature_html: DEFAULT_SETTINGS.signature_html, admin_signature_html: DEFAULT_SETTINGS.admin_signature_html, admin_from_name: DEFAULT_SETTINGS.admin_from_name }))}>Restore branded signatures</Button>
         </div>
         <div className="flex gap-2 border-t border-slate-100 pt-4">
           <Button icon={Save} loading={saving} onClick={save}>Save settings</Button>
