@@ -21,9 +21,32 @@ export const DEFAULT_SETTINGS = Object.freeze({
   default_editor_title: "Chief Editor",
   signature_html:
     '<p>Kind regards,</p><p><img src="https://afriscinexus.com/brand/signature.png" alt="Signature of Dr. Majok Wutchok" width="150" style="display:block;width:150px;max-width:150px;height:auto;border:0;margin:6px 0 2px;"><strong>{{editor_name}}</strong><br>{{editor_title}}<br>AfriSci Nexus Editorial Office</p>',
+  // Second signer for billing and general office emails (APC invoices, receipts, account help).
+  admin_signature_html:
+    '<p>Kind regards,</p><p><img src="https://afriscinexus.com/brand/admin-seal.png" alt="AfriSci Nexus Administration seal" width="84" style="display:block;width:84px;max-width:84px;height:auto;border:0;margin:6px 0 4px;"><strong>AfriSci Nexus Administration</strong><br>Finance and Publishing Office<br>AfriSci Nexus, afriscinexus.com</p>',
   footer_address: "Head Office: Perth, Western Australia, Australia",
   staff_roles: "admin",
 });
+
+// Who signs an email. "editor" uses signature_html (Dr Majok Wutchok, Chief Editor);
+// "admin" uses admin_signature_html (AfriSci Nexus Administration, with the office seal).
+export const SIGNERS = Object.freeze([
+  { value: "editor", label: "Dr Majok Wutchok, Chief Editor" },
+  { value: "admin", label: "AfriSci Nexus Administration" },
+]);
+// Templates that are signed by the administration office unless the sender switches.
+export const ADMIN_SIGNED_TEMPLATES = Object.freeze([
+  "apc_invoice", "apc_reminder", "payment_received", "waiver_approved", "waiver_declined",
+  "account_creation_guide", "account_login_help", "enquiry_acknowledgement", "general_message",
+]);
+export function defaultSignerFor(templateKey = "", template = null) {
+  if (template && (template.signer === "admin" || template.signer === "editor")) return template.signer;
+  return ADMIN_SIGNED_TEMPLATES.includes(templateKey) ? "admin" : "editor";
+}
+export function signatureFor(signer, settings = {}) {
+  const s = { ...DEFAULT_SETTINGS, ...settings };
+  return signer === "admin" ? (s.admin_signature_html || DEFAULT_SETTINGS.admin_signature_html) : s.signature_html;
+}
 
 // Every variable the templates understand, with a label for the UI and a
 // sample value for previews. `multiline` values keep their line breaks.
@@ -253,12 +276,12 @@ export function brandedLayout({ bodyHtml, subject = "", preheader = "", headerLa
  * Full pipeline: template strings + variables -> {subject, html, text, missing}.
  * `bodyHtml` / `subject` are the (possibly edited) template strings.
  */
-export function composeEmail({ subject, bodyHtml, variables = {}, settings = {}, headerLabel = "", includeSignature = true }) {
+export function composeEmail({ subject, bodyHtml, variables = {}, settings = {}, headerLabel = "", includeSignature = true, signer = "editor" }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const vars = withAutoVariables(variables, s);
   const subj = renderString(subject, vars, { html: false });
   const cleanBody = sanitizeHtml(bodyHtml);
-  const sig = includeSignature ? sanitizeHtml(s.signature_html) : "";
+  const sig = includeSignature ? sanitizeHtml(signatureFor(signer, s)) : "";
   const body = renderString(cleanBody + (sig ? `\n${sig}` : ""), vars, { html: true });
   const finalBody = applyShortcodes(body.output, s);
   // Inbox preview line: first substantive sentence, skipping the greeting.
