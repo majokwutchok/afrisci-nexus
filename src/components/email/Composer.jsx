@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Send, Eye, EyeOff, Paperclip, X, FileText, Save, BookmarkPlus, ChevronDown, ChevronUp, Link as LinkIcon, AlertTriangle, Search, Wand2 } from "lucide-react";
-import { composeEmail, extractVariables, renderString, withAutoVariables, VARIABLE_CATALOG, DEFAULT_SETTINGS, isValidEmail, parseAddress } from "@/lib/email/emailCore";
+import { composeEmail, extractVariables, renderString, withAutoVariables, VARIABLE_CATALOG, DEFAULT_SETTINGS, SIGNERS, defaultSignerFor, signatureFor, isValidEmail, parseAddress } from "@/lib/email/emailCore";
 import { TEMPLATE_CATEGORIES } from "@/lib/email/templates";
 import RichTextEditor from "./RichTextEditor";
 import ApcPaymentPanel, { APC_TEMPLATES } from "./ApcPaymentPanel";
@@ -34,6 +34,7 @@ export default function Composer({
   const [subject, setSubject] = useState(initial.subject || "");
   const [body, setBody] = useState(initial.body || "");
   const [headerLabel, setHeaderLabel] = useState(initial.headerLabel || "");
+  const [signer, setSigner] = useState(initial.signer || defaultSignerFor(initial.templateKey || ""));
   const [variables, setVariables] = useState(initial.variables || {});
   const [attachments, setAttachments] = useState([]);
   const [relatedManuscriptId, setRelatedManuscriptId] = useState(initial.relatedManuscriptId || "");
@@ -65,21 +66,22 @@ export default function Composer({
     setSubject(mode === "reply" && initial.subject ? initial.subject : prefix + t.subject);
     setBody(t.body_html);
     setHeaderLabel(t.header_label || "");
+    setSigner(defaultSignerFor(key, t));
     setDirty(false);
   }
 
   const usedVars = useMemo(() => {
-    const names = extractVariables(subject, body, settings.signature_html);
+    const names = extractVariables(subject, body, signatureFor(signer, settings));
     return names.filter((n) => n !== "portal_url");
-  }, [subject, body, settings.signature_html]);
+  }, [subject, body, settings, signer]);
 
   const preview = useMemo(() => {
     const autoName = to.length === 1 ? parseAddress(to[0]).name : "";
     const vars = { ...variables };
     if (!vars.recipient_name && autoName) vars.recipient_name = autoName;
     if (!vars.editor_name) vars.editor_name = (settings.default_editor_name || DEFAULT_SETTINGS.default_editor_name) || user?.full_name || "";
-    return composeEmail({ subject, bodyHtml: body, variables: vars, settings, headerLabel });
-  }, [subject, body, variables, settings, headerLabel, to, user]);
+    return composeEmail({ subject, bodyHtml: body, variables: vars, settings, headerLabel, signer });
+  }, [subject, body, variables, settings, headerLabel, to, user, signer]);
 
   const setVar = (k, v) => setVariables((cur) => ({ ...cur, [k]: v }));
 
@@ -124,7 +126,7 @@ export default function Composer({
     setSending(true);
     try {
       const result = await invoke("emailSend", {
-        to, cc, bcc, subject, body_html: body, header_label: headerLabel,
+        to, cc, bcc, subject, body_html: body, header_label: headerLabel, signature: signer,
         template_key: templateKey, variables,
         thread_id: initial.threadId || undefined,
         reply_to_message_id: initial.replyToMessageId || undefined,
@@ -225,6 +227,21 @@ export default function Composer({
             setVariables((cur) => ({ ...cur, ...fill.vars }));
             if (!to.length && fill.email) setTo([fill.name ? `"${fill.name}" <${fill.email}>` : fill.email]);
           }} />
+          <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5" role="radiogroup" aria-label="Sign as">
+            <span className="px-2 text-xs font-medium text-slate-500">Sign as</span>
+            {SIGNERS.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={signer === o.value}
+                onClick={() => setSigner(o.value)}
+                className={`h-8 rounded-md px-2.5 text-xs font-medium transition-colors ${signer === o.value ? "bg-blue-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              >
+                {o.value === "admin" ? "AfriSci Nexus Administration" : "Dr Majok Wutchok"}
+              </button>
+            ))}
+          </div>
           <Button variant="ghost" size="sm" icon={showPreview ? EyeOff : Eye} onClick={() => setShowPreview((s) => !s)}>
             {showPreview ? "Hide preview" : "Preview"}
           </Button>

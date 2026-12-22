@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Save, RotateCcw, Copy, Trash2, Send, Search, Lock } from "lucide-react";
-import { composeEmail, extractVariables, VARIABLE_CATALOG } from "@/lib/email/emailCore";
+import { composeEmail, extractVariables, VARIABLE_CATALOG, defaultSignerFor } from "@/lib/email/emailCore";
 import { TEMPLATE_CATEGORIES } from "@/lib/email/templates";
 import RichTextEditor from "./RichTextEditor";
 import { Badge, Button, EmailFrame, Field, inputClass } from "./ui";
@@ -21,7 +21,7 @@ export default function TemplatesView({ templates, settings, user, onChanged, on
   useEffect(() => { setDraft(selected ? { ...selected } : null); }, [selectedId, selected?.updated_date]);
 
   const dirty = draft && selected && ["name", "category", "description", "header_label", "subject", "body_html", "is_active"].some((k) => (draft[k] ?? "") !== (selected[k] ?? ""));
-  const preview = useMemo(() => draft ? composeEmail({ subject: draft.subject, bodyHtml: draft.body_html, variables: SAMPLE, settings, headerLabel: draft.header_label }) : null, [draft, settings]);
+  const preview = useMemo(() => draft ? composeEmail({ subject: draft.subject, bodyHtml: draft.body_html, variables: SAMPLE, settings, headerLabel: draft.header_label, signer: defaultSignerFor(draft.key, draft) }) : null, [draft, settings]);
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
 
   const shown = templates.filter((t) => !q || `${t.name} ${t.description} ${t.subject}`.toLowerCase().includes(q.toLowerCase()));
